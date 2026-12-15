@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Orchestra AI
  * Plugin URI:        https://orchestra.homemmaquina.com.br
- * Description:       Liga o seu site ao Orchestra AI com um código de conexão e mostra ao assistente o tema, a página como ela aparece e a estrutura do construtor de páginas.
- * Version:           0.2.0
+ * Description:       Liga o seu site ao Orchestra AI com um código de conexão e mostra ao assistente o tema, a página como ela aparece e a estrutura do construtor. Em páginas do Elementor, também troca textos e cria páginas a partir de uma de referência.
+ * Version:           0.3.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Homem Máquina
@@ -15,18 +15,20 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('ORCHESTRA_AI_VERSION', '0.2.0');
+define('ORCHESTRA_AI_VERSION', '0.3.0');
 define('ORCHESTRA_AI_FILE', __FILE__);
 define('ORCHESTRA_AI_APP', 'https://orchestra.homemmaquina.com.br');
 
 if (is_admin()) {
     require_once __DIR__.'/includes/admin.php';
 }
+require_once __DIR__.'/includes/elementor.php';
 
 /**
  * Todas as rotas ficam em /wp-json/orchestra/v1, exigem usuário autenticado (senha de aplicativo)
- * e conferem a permissão do WordPress para cada dado. As rotas só leem; a única coisa que o plugin cria,
- * a pedido da pessoa na tela do painel, é a senha de aplicativo usada na conexão.
+ * e conferem a permissão do WordPress para cada dado. As rotas só leem, com uma exceção: a de páginas do Elementor também grava,
+ * pelo próprio Elementor e só no que o usuário pode editar. Fora isso, o plugin cria apenas, a pedido da pessoa
+ * na tela do painel, a senha de aplicativo usada na conexão.
  */
 add_action('rest_api_init', function () {
     $route = function (string $path, callable $callback, callable $permission, array $args = []) {
@@ -44,6 +46,12 @@ add_action('rest_api_init', function () {
     $route('/structure/(?P<id>\d+)', 'orchestra_ai_structure', $canEditPost, $id);
     $route('/search', 'orchestra_ai_search', $can('edit_others_posts'), ['term' => ['required' => true, 'sanitize_callback' => 'sanitize_text_field']]);
     $route('/options', 'orchestra_ai_options', $can('manage_options'));
+
+    // Elementor: a leitura segue a mesma regra das outras rotas; a gravação exige poder editar o item e passa pelo próprio Elementor.
+    $route('/elementor/(?P<id>\d+)', 'orchestra_ai_elementor_read', $canEditPost, $id);
+    register_rest_route('orchestra/v1', '/elementor/(?P<id>\d+)', [
+        'methods' => 'POST', 'callback' => 'orchestra_ai_elementor_write', 'permission_callback' => $canEditPost, 'args' => $id,
+    ]);
 });
 
 /** Versões, tema, construtor de páginas e sinais básicos de saúde do site. */

@@ -3,7 +3,7 @@ Contributors: homemmaquina
 Requires at least: 5.9
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 
 Liga o seu site ao Orchestra AI com um código de conexão e mostra ao assistente o tema, a página como ela aparece e a estrutura do construtor.
@@ -18,7 +18,7 @@ O Orchestra AI liga o seu assistente de IA (Claude, ChatGPT) ao seu site. Sem es
 * onde um texto aparece no site, sem alterar nada;
 * versões do WordPress, do PHP, do tema e dos plugins.
 
-As rotas do plugin só leem. Todas exigem um usuário autenticado e respeitam as permissões dele. O código de conexão é uma senha de aplicativo do WordPress criada para o seu usuário: aparece uma vez, não é guardado pelo plugin e pode ser revogado na mesma tela.
+As rotas do plugin só leem, com uma exceção: em páginas do Elementor ele também grava, pelo próprio Elementor, guardando revisão. Todas exigem um usuário autenticado e respeitam as permissões dele. O código de conexão é uma senha de aplicativo do WordPress criada para o seu usuário: aparece uma vez, não é guardado pelo plugin e pode ser revogado na mesma tela.
 
 == Installation ==
 
@@ -27,6 +27,9 @@ As rotas do plugin só leem. Todas exigem um usuário autenticado e respeitam as
 3. Cole o código na página do conector WordPress, no Orchestra AI.
 
 == Changelog ==
+
+= 0.3.0 =
+* Elementor: ler os textos de cada elemento, trocar textos, criar página a partir de uma de referência e desfazer por revisão.
 
 = 0.2.0 =
 * Tela no painel com código de conexão, lista de conexões e revogação.
