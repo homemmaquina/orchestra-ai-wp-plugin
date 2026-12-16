@@ -1,11 +1,12 @@
 # Orchestra AI para WordPress
 
-Plugin que liga um site WordPress ao [Orchestra AI](https://orchestra.homemmaquina.com.br), da Homem Máquina.
+Plugin que liga um site WordPress ao [Orchestra AI](https://askorchestra.com), da Homem Máquina.
 
-O Orchestra AI conecta o assistente de IA que a pessoa já usa (Claude, ChatGPT) às ferramentas do negócio dela. Neste site, o plugin faz duas coisas:
+O Orchestra AI conecta o assistente de IA que a pessoa já usa (Claude, ChatGPT) às ferramentas do negócio dela. Neste site, o plugin faz três coisas:
 
-1. **Conexão por código.** No menu Orchestra AI do painel, a pessoa gera um código de conexão e cola no Orchestra AI. O código é uma senha de aplicativo do WordPress criada para o usuário logado. Aparece uma vez, não fica guardado pelo plugin e pode ser revogado na mesma tela.
-2. **Leitura do que a API padrão não mostra.** Rotas em `/wp-json/orchestra/v1`, todas autenticadas. Só a rota do Elementor grava:
+1. **Autorização pelo site (0.4).** A pessoa pede no Orchestra AI; o Orchestra confere o plugin pela rota pública `GET /wp-json/orchestra-ai/v1/ping` e manda o navegador para `wp-admin/admin.php?page=orchestra-ai&orchestra_request=<id>`. A tela lê o pedido no Orchestra (`GET {ORCHESTRA_AI_APP}/api/wordpress/pedidos/{id}`), confere o domínio e a validade e mostra quem pede e como qual usuário. Ao aprovar, cria a senha de aplicativo `Orchestra AI · <Nome>`, guarda os metadados na opção `orchestra_ai_links` (pela uuid da senha) e entrega a senha no corpo de `POST .../concluir`. Recusar avisa `POST .../recusar`.
+2. **Teto por conexão.** `read`, `draft` ou `publish`, aplicado pelo WordPress (`includes/links.php`): em escrita feita com a senha, `user_has_cap` e `map_meta_cap` tiram o que passa do teto e `rest_pre_dispatch` barra qualquer escrita no teto `read`. Leitura (GET) não é limitada. Senha sem metadados (código antigo) segue as permissões do usuário. Quem tem `manage_options` vê todas as conexões do site, revoga e muda o teto; os demais, só as suas. O código de conexão (`orq1.`) continua em "Outra forma de conectar".
+3. **Leitura do que a API padrão não mostra.** Rotas em `/wp-json/orchestra/v1`, todas autenticadas. Só a rota do Elementor grava:
 
 | Rota | O que devolve | Permissão |
 |---|---|---|
@@ -26,13 +27,15 @@ WordPress 5.9 ou mais novo, PHP 7.4 ou mais novo, site em HTTPS.
 
 ## Instalação
 
-1. Baixe o `.zip` deste repositório (ou de `https://orchestra.homemmaquina.com.br/downloads/orchestra-ai.zip`).
+1. Baixe o `.zip` deste repositório (ou de `https://askorchestra.com/downloads/orchestra-ai.zip`).
 2. No WordPress: Plugins → Adicionar novo → Enviar plugin. Ative.
-3. Abra o menu Orchestra AI e gere o código de conexão.
+3. No Orchestra AI, conector WordPress, escolha "Autorizar pelo site" e aprove no painel do site.
+
+Textos em inglês na base, com tradução `languages/orchestra-ai-pt_BR.po`/`.mo` (gerar o `.mo` com `msgfmt -o languages/orchestra-ai-pt_BR.mo languages/orchestra-ai-pt_BR.po`; o `.pot` sai do `xgettext`).
 
 ## Estado
 
-Versão 0.3.0. Ainda não publicado no diretório do WordPress.org.
+Versão 0.4.0, preparada para o diretório do WordPress.org (ainda não enviada).
 
 ## Licença
 

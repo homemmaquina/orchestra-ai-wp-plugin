@@ -1,28 +1,58 @@
 <?php
 /**
  * Plugin Name:       Orchestra AI
- * Plugin URI:        https://orchestra.homemmaquina.com.br
- * Description:       Liga o seu site ao Orchestra AI com um código de conexão e mostra ao assistente o tema, a página como ela aparece e a estrutura do construtor. Em páginas do Elementor, também troca textos e cria páginas a partir de uma de referência.
- * Version:           0.3.0
+ * Plugin URI:        https://askorchestra.com
+ * Description:       Connects your site to Orchestra AI. You approve each account in the dashboard, set a limit for what the AI may do and revoke access at any time.
+ * Version:           0.4.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Homem Máquina
+ * Author URI:        https://askorchestra.com
  * License:           GPL-2.0-or-later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       orchestra-ai
+ * Domain Path:       /languages
  */
 
-if (! defined('ABSPATH')) {
-    exit;
+/*
+ * Orchestra AI is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later
+ * version. It is distributed WITHOUT ANY WARRANTY; see the GNU General Public License for more details.
+ */
+
+defined('ABSPATH') || exit;
+
+define('ORCHESTRA_AI_VERSION', '0.4.0');
+define('ORCHESTRA_AI_FILE', __FILE__);
+// Endereço do Orchestra AI: pedidos de autorização (leitura, conclusão, recusa) e a volta do navegador.
+// Pode ser trocado no wp-config.php (ex.: ambiente de testes do Orchestra); o padrão é a produção.
+if (! defined('ORCHESTRA_AI_APP')) {
+    define('ORCHESTRA_AI_APP', 'https://askorchestra.com');
 }
 
-define('ORCHESTRA_AI_VERSION', '0.3.0');
-define('ORCHESTRA_AI_FILE', __FILE__);
-define('ORCHESTRA_AI_APP', 'https://orchestra.homemmaquina.com.br');
+add_action('init', function () {
+    load_plugin_textdomain('orchestra-ai', false, dirname(plugin_basename(ORCHESTRA_AI_FILE)).'/languages');
+});
 
+require_once __DIR__.'/includes/links.php';
 if (is_admin()) {
     require_once __DIR__.'/includes/admin.php';
 }
 require_once __DIR__.'/includes/elementor.php';
+
+/**
+ * Rota pública do plugin: só diz que ele está ativo, a versão e os endereços do próprio site. Sem senha e sem dado
+ * de usuário. O Orchestra AI usa para conferir o plugin antes de mandar a pessoa para a tela de autorização.
+ */
+add_action('rest_api_init', function () {
+    register_rest_route('orchestra-ai/v1', '/ping', [
+        'methods' => 'GET',
+        'callback' => function () {
+            return ['plugin' => 'orchestra-ai', 'version' => ORCHESTRA_AI_VERSION, 'home_url' => home_url(), 'admin_url' => admin_url('admin.php')];
+        },
+        'permission_callback' => '__return_true',
+    ]);
+});
 
 /**
  * Todas as rotas ficam em /wp-json/orchestra/v1, exigem usuário autenticado (senha de aplicativo)
@@ -161,15 +191,18 @@ function orchestra_ai_rendered(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', 'Item não encontrado.', ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
     }
     $html = '';
     if (defined('ELEMENTOR_VERSION') && class_exists('\Elementor\Plugin') && get_post_meta($post->ID, '_elementor_edit_mode', true) === 'builder') {
         $html = (string) \Elementor\Plugin::instance()->frontend->get_builder_content_for_display($post->ID);
     }
     if ($html === '') {
+        // Mostra a página como o visitante recebe: o conteúdo passa pelos filtros do próprio WordPress.
+        // phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
         setup_postdata($GLOBALS['post'] = $post);
         $html = (string) apply_filters('the_content', $post->post_content);
+        // phpcs:enable
         wp_reset_postdata();
     }
     $html = (string) preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', '', $html);
@@ -199,7 +232,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', 'Item não encontrado.', ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
     }
     $builder = 'classic';
     $tree = [];
@@ -256,7 +289,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
     return [
         'id' => $post->ID, 'builder' => $builder, 'template' => get_page_template_slug($post) ?: 'default',
         'parent' => (int) $post->post_parent, 'structure' => $tree,
-        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? 'O conteúdo desta página é guardado pelo construtor. Editar o campo content pela API padrão não altera o que aparece no site.' : null,
+        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai') : null,
     ];
 }
 
@@ -266,15 +299,18 @@ function orchestra_ai_search(WP_REST_Request $request): array
     global $wpdb;
     $term = (string) $request['term'];
     if (strlen($term) < 3) {
-        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => 'Informe pelo menos 3 caracteres.'];
+        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai')];
     }
     $like = '%'.$wpdb->esc_like($term).'%';
     $types = array_values(get_post_types(['public' => true]));
     $placeholders = implode(',', array_fill(0, count($types), '%s'));
+    // Busca pontual, sem cache; $placeholders é só uma lista de %s, um para cada tipo de conteúdo.
+    // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     $rows = $wpdb->get_results($wpdb->prepare(
         "SELECT ID, post_title, post_type, post_status FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','pending','private') AND post_type IN ({$placeholders}) AND (post_content LIKE %s OR post_title LIKE %s) ORDER BY post_modified DESC LIMIT 100",
         array_merge($types, [$like, $like])
     ));
+    // phpcs:enable
     $items = [];
     foreach ($rows as $row) {
         if (current_user_can('edit_post', (int) $row->ID)) {
