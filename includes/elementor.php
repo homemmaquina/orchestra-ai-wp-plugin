@@ -6,22 +6,20 @@
  * guarda uma revisão e refaz o CSS da página. O plugin não escreve direto no banco.
  */
 
-if (! defined('ABSPATH')) {
-    exit;
-}
+defined('ABSPATH') || exit;
 
 /** Documento do Elementor de um item, ou erro explicando por que não dá. */
 function orchestra_ai_elementor_document(int $postId)
 {
     if (! get_post($postId)) {
-        return new WP_Error('orchestra_not_found', 'Item não encontrado.', ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
     }
     if (! did_action('elementor/loaded') || ! class_exists('\Elementor\Plugin') || empty(\Elementor\Plugin::$instance->documents)) {
-        return new WP_Error('orchestra_no_elementor', 'O Elementor não está ativo neste site.', ['status' => 409]);
+        return new WP_Error('orchestra_no_elementor', __('Elementor is not active on this site.', 'orchestra-ai'), ['status' => 409]);
     }
     $document = \Elementor\Plugin::$instance->documents->get($postId);
     if (! $document) {
-        return new WP_Error('orchestra_no_document', 'Este item não pode ser editado pelo Elementor.', ['status' => 409]);
+        return new WP_Error('orchestra_no_document', __('This item cannot be edited with Elementor.', 'orchestra-ai'), ['status' => 409]);
     }
 
     return $document;
@@ -113,7 +111,7 @@ function orchestra_ai_elementor_read(WP_REST_Request $request)
     return $base + [
         'total' => count($items), 'offset' => $offset, 'items' => array_slice($items, $offset, $limit),
         'next_offset' => $offset + $limit < count($items) ? $offset + $limit : null,
-        'how_to_edit' => 'Envie POST nesta mesma rota com changes: [{"id": "<id do elemento>", "key": "<chave do campo>", "value": "<novo texto>"}]. Só os campos listados mudam; layout e estilo ficam como estão.',
+        'how_to_edit' => __('Send POST to this same route with changes: [{"id": "<element id>", "key": "<field key>", "value": "<new text>"}]. Only the listed fields change; layout and style stay as they are.', 'orchestra-ai'),
     ];
 }
 
@@ -186,14 +184,14 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
         return $document;
     }
     if (! $document->is_editable_by_current_user()) {
-        return new WP_Error('orchestra_forbidden', 'O seu usuário não pode editar este item no Elementor.', ['status' => 403]);
+        return new WP_Error('orchestra_forbidden', __('Your user cannot edit this item in Elementor.', 'orchestra-ai'), ['status' => 403]);
     }
     $body = (array) $request->get_json_params();
 
     if (! empty($body['restore_revision'])) {
         $revision = wp_get_post_revision((int) $body['restore_revision']);
         if (! $revision || (int) $revision->post_parent !== $postId) {
-            return new WP_Error('orchestra_not_found', 'Esta revisão não pertence a este item.', ['status' => 404]);
+            return new WP_Error('orchestra_not_found', __('This revision does not belong to this item.', 'orchestra-ai'), ['status' => 404]);
         }
         wp_restore_post_revision($revision->ID); // o Elementor devolve junto os dados do construtor
 
@@ -205,14 +203,14 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
     if (! empty($body['copy_from'])) {
         $sourceId = (int) $body['copy_from'];
         if (! current_user_can('edit_post', $sourceId)) {
-            return new WP_Error('orchestra_forbidden', 'O seu usuário não pode ler a página de referência.', ['status' => 403]);
+            return new WP_Error('orchestra_forbidden', __('Your user cannot read the reference page.', 'orchestra-ai'), ['status' => 403]);
         }
         $source = orchestra_ai_elementor_document($sourceId);
         if (is_wp_error($source)) {
             return $source;
         }
         if (! $source->is_built_with_elementor()) {
-            return new WP_Error('orchestra_not_elementor', 'A página de referência não foi feita no Elementor.', ['status' => 409]);
+            return new WP_Error('orchestra_not_elementor', __('The reference page was not built with Elementor.', 'orchestra-ai'), ['status' => 409]);
         }
         $elements = orchestra_ai_elementor_new_ids((array) $source->get_elements_data());
         foreach (['_elementor_page_settings', '_wp_page_template'] as $meta) {
@@ -231,11 +229,11 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
 
     $changes = isset($body['changes']) && is_array($body['changes']) ? $body['changes'] : [];
     if ($elements === null && ! $changes) {
-        return new WP_Error('orchestra_invalid', 'Informe copy_from, changes, elements ou restore_revision.', ['status' => 400]);
+        return new WP_Error('orchestra_invalid', __('Send copy_from, changes, elements or restore_revision.', 'orchestra-ai'), ['status' => 400]);
     }
     if ($elements === null) {
         if (! $document->is_built_with_elementor()) {
-            return new WP_Error('orchestra_not_elementor', 'Este item não foi feito no Elementor. Para montar no Elementor, use copy_from com uma página de referência.', ['status' => 409]);
+            return new WP_Error('orchestra_not_elementor', __('This item was not built with Elementor. To build it in Elementor, use copy_from with a reference page.', 'orchestra-ai'), ['status' => 409]);
         }
         $elements = (array) $document->get_elements_data();
     }
@@ -256,11 +254,11 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
         if (orchestra_ai_elementor_apply($elements, $id, explode('.', $key), $value)) {
             $applied++;
         } else {
-            $missed[] = ['id' => $id, 'key' => $key, 'reason' => 'elemento ou campo não encontrado'];
+            $missed[] = ['id' => $id, 'key' => $key, 'reason' => 'element or field not found'];
         }
     }
     if ($changes && $applied === 0 && $copied === null && ! isset($body['elements'])) {
-        return new WP_Error('orchestra_nothing_applied', 'Nenhuma alteração foi aplicada: os elementos ou campos informados não existem nesta página.', ['status' => 422, 'not_applied' => $missed]);
+        return new WP_Error('orchestra_nothing_applied', __('No change was applied: the elements or fields sent do not exist on this page.', 'orchestra-ai'), ['status' => 422, 'not_applied' => $missed]);
     }
 
     try {
@@ -270,10 +268,10 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
             update_post_meta($postId, '_elementor_edit_mode', 'builder');
         }
         if ($document->save(['elements' => $elements]) === false) {
-            return new WP_Error('orchestra_save_failed', 'O Elementor recusou a gravação.', ['status' => 500]);
+            return new WP_Error('orchestra_save_failed', __('Elementor refused to save.', 'orchestra-ai'), ['status' => 500]);
         }
     } catch (\Throwable $e) {
-        return new WP_Error('orchestra_save_failed', 'O Elementor não conseguiu gravar esta página.', ['status' => 500]);
+        return new WP_Error('orchestra_save_failed', __('Elementor could not save this page.', 'orchestra-ai'), ['status' => 500]);
     }
 
     return [

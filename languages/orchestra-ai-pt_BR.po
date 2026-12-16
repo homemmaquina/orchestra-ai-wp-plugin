@@ -1,0 +1,414 @@
+# Orchestra AI, tradução para o português do Brasil.
+# Distribuída sob a mesma licença do plugin (GPL-2.0-or-later).
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Orchestra AI 0.4.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 14:57+0000\n"
+"PO-Revision-Date: 2026-12-16 12:00-0300\n"
+"Last-Translator: Homem Máquina\n"
+"Language-Team: Português do Brasil\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: orchestra-ai.php:191 orchestra-ai.php:229 includes/elementor.php:15
+msgid "Item not found."
+msgstr "Item não encontrado."
+
+#: orchestra-ai.php:286
+msgid "This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows."
+msgstr "O conteúdo desta página é guardado pelo construtor. Editar o campo content pela API padrão não altera o que aparece no site."
+
+#: orchestra-ai.php:296
+msgid "Send at least 3 characters."
+msgstr "Informe pelo menos 3 caracteres."
+
+#: includes/admin.php:27
+msgid "Copied"
+msgstr "Copiado"
+
+#: includes/admin.php:32
+msgid "Connect"
+msgstr "Conectar"
+
+#: includes/admin.php:113
+msgid "Could not reach Orchestra AI right now. Try again in a few minutes."
+msgstr "Não foi possível falar com o Orchestra AI agora. Tente de novo em alguns minutos."
+
+#: includes/admin.php:134
+msgid "Authorization request not found. Start again in Orchestra AI."
+msgstr "Pedido de autorização não encontrado. Peça de novo no Orchestra AI."
+
+#: includes/admin.php:137
+msgid "This authorization request was already used. Start again in Orchestra AI."
+msgstr "Este pedido de autorização já foi usado. Peça de novo no Orchestra AI."
+
+#: includes/admin.php:140 includes/admin.php:162
+msgid "This authorization request expired (it lasts 15 minutes). Start again in Orchestra AI."
+msgstr "Este pedido de autorização venceu (vale 15 minutos). Peça de novo no Orchestra AI."
+
+#: includes/admin.php:143
+msgid "Orchestra AI refused this authorization request."
+msgstr "O Orchestra AI recusou este pedido de autorização."
+
+#: includes/admin.php:155
+msgid "Orchestra AI sent an incomplete authorization request."
+msgstr "O Orchestra AI mandou um pedido de autorização incompleto."
+
+#. translators: %s: site domain the request was made for
+#: includes/admin.php:159
+#, php-format
+msgid "This authorization request was made for another site (%s), not this one."
+msgstr "Este pedido de autorização foi feito para outro site (%s), não para este."
+
+#: includes/admin.php:173
+msgid "Read, create, edit and publish without asking"
+msgstr "Ler, criar, editar e publicar sem pedir aprovação"
+
+#: includes/admin.php:175
+msgid "Drafts freely; publish and edit live content only after approval in Orchestra AI"
+msgstr "Rascunhos livres; publicar e editar o que está no ar só com aprovação no Orchestra AI"
+
+#: includes/admin.php:177 includes/links.php:30
+msgid "Read and create drafts"
+msgstr "Ler e criar rascunhos"
+
+#: includes/admin.php:179 includes/links.php:32
+msgid "Read only"
+msgstr "Só ler"
+
+#: includes/admin.php:222
+msgid "Invalid authorization request."
+msgstr "Pedido de autorização inválido."
+
+#: includes/admin.php:240 includes/admin.php:327 includes/admin.php:430
+#: includes/admin.php:567
+msgid "Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin."
+msgstr "As senhas de aplicativo estão desativadas neste site ou para o seu usuário. Elas exigem HTTPS e podem ter sido desligadas por um plugin de segurança."
+
+#: includes/admin.php:270
+msgid "Orchestra AI did not accept the authorization. Nothing was connected. Start again in Orchestra AI."
+msgstr "O Orchestra AI não aceitou a autorização. Nada foi conectado. Peça de novo no Orchestra AI."
+
+#: includes/admin.php:287
+msgid "You are not allowed to manage this connection."
+msgstr "Você não tem permissão para mexer nesta conexão."
+
+#: includes/admin.php:296
+msgid "Connection not found. It may have been revoked already."
+msgstr "Conexão não encontrada. Ela pode já ter sido revogada."
+
+#: includes/admin.php:303
+msgid "Connection revoked. Orchestra AI no longer reaches the site with it."
+msgstr "Conexão revogada. O Orchestra AI não acessa mais o site com ela."
+
+#: includes/admin.php:308
+msgid "Only site administrators can change a connection limit."
+msgstr "Só quem administra o site pode mudar o limite de uma conexão."
+
+#: includes/admin.php:312
+msgid "Choose a valid limit."
+msgstr "Escolha um limite válido."
+
+#. translators: %s: limit name, such as "Read only"
+#: includes/admin.php:319
+#, php-format
+msgid "Limit updated: %s. It applies from the next call."
+msgstr "Limite atualizado: %s. Vale a partir da próxima chamada."
+
+#: includes/admin.php:342
+msgid "never"
+msgstr "nunca"
+
+#: includes/admin.php:348
+msgid "You are not allowed to open this page."
+msgstr "Você não tem permissão para abrir esta página."
+
+#. translators: %s: plugin version
+#: includes/admin.php:380
+#, php-format
+msgid "Plugin %s"
+msgstr "Plugin %s"
+
+#: includes/admin.php:382
+msgid "Connect this site to your AI assistant. You decide what it can do, and you can revoke access at any time."
+msgstr "Ligue este site ao seu assistente de IA. Você decide o que ele pode fazer e pode revogar o acesso quando quiser."
+
+#: includes/admin.php:384
+msgid "Connected"
+msgstr "Conectado"
+
+#: includes/admin.php:384
+msgid "Not connected yet"
+msgstr "Ainda não conectado"
+
+#: includes/admin.php:398
+msgid "Your connection code"
+msgstr "Seu código de conexão"
+
+#: includes/admin.php:399
+msgid "Copy it now. For security it is shown only this once and the plugin does not keep a copy."
+msgstr "Copie agora. Por segurança ele aparece só desta vez e o plugin não guarda uma cópia."
+
+#: includes/admin.php:402
+msgid "Copy code"
+msgstr "Copiar código"
+
+#: includes/admin.php:403 includes/admin.php:417
+msgid "Open Orchestra AI"
+msgstr "Abrir o Orchestra AI"
+
+#: includes/admin.php:405
+msgid "In Orchestra AI, paste it in the \"Connection code\" field and choose what the AI can do. Do not email this code or paste it into a chat with the AI."
+msgstr "No Orchestra AI, cole no campo “Código de conexão” e escolha o que a IA pode fazer. Não envie este código por e-mail nem cole em conversa com a IA."
+
+#: includes/admin.php:411
+msgid "Connect another account"
+msgstr "Conectar outra conta"
+
+#: includes/admin.php:411
+msgid "Connect in three steps"
+msgstr "Conectar em três passos"
+
+#: includes/admin.php:413
+msgid "In Orchestra AI, open the WordPress connector and choose \"Authorize on the site\"."
+msgstr "No Orchestra AI, abra o conector WordPress e escolha “Autorizar pelo site”."
+
+#: includes/admin.php:414
+msgid "You come back to this screen, see which Orchestra AI account is asking and choose the limit."
+msgstr "Você volta para esta tela, vê qual conta do Orchestra AI está pedindo e escolhe o limite."
+
+#. translators: %s: WordPress username
+#: includes/admin.php:415
+#, php-format
+msgid "Approve. The connection uses your user (%s) and never goes beyond your permissions or the limit you chose."
+msgstr "Aprove. A conexão usa o seu usuário (%s) e nunca passa das suas permissões nem do limite que você escolheu."
+
+#: includes/admin.php:418
+msgid "We recommend one WordPress user per person, so the site shows who did what."
+msgstr "Recomendamos um usuário do WordPress por pessoa, para o site mostrar quem fez o quê."
+
+#: includes/admin.php:421
+msgid "Another way to connect"
+msgstr "Outra forma de conectar"
+
+#: includes/admin.php:422
+msgid "Generate a connection code and paste it in Orchestra AI. The code does not say which Orchestra AI account uses it, so prefer the authorization above."
+msgstr "Gere um código de conexão e cole no Orchestra AI. O código não diz qual conta do Orchestra AI vai usá-lo, então prefira a autorização acima."
+
+#: includes/admin.php:427
+msgid "Generate connection code"
+msgstr "Gerar código de conexão"
+
+#: includes/admin.php:436
+msgid "What the assistant can see"
+msgstr "O que o assistente passa a enxergar"
+
+#: includes/admin.php:438
+msgid "Theme colors, fonts, spacing and widths, to follow the site style."
+msgstr "Cores, fontes, espaçamentos e larguras do tema, para seguir o padrão do site."
+
+#: includes/admin.php:439
+msgid "The page as visitors get it, with headings in order and images without alternative text."
+msgstr "A página como o visitante recebe, com títulos em ordem e imagens sem texto alternativo."
+
+#. translators: %s: comma separated list of page builders
+#: includes/admin.php:442
+#, php-format
+msgid "How each page is built (%s detected)."
+msgstr "Como cada página é montada (%s detectados)."
+
+#: includes/admin.php:443
+msgid "How each page is built."
+msgstr "Como cada página é montada."
+
+#: includes/admin.php:444
+msgid "Where a text appears on the site, without changing anything."
+msgstr "Onde um texto aparece no site, sem alterar nada."
+
+#: includes/admin.php:446
+msgid "Creating and editing content follows the level chosen in Orchestra AI and never goes beyond the limit set here."
+msgstr "Criar e editar conteúdo segue o nível escolhido no Orchestra AI e nunca passa do limite definido aqui."
+
+#: includes/admin.php:451
+msgid "Orchestra AI connections on this site"
+msgstr "Conexões do Orchestra AI neste site"
+
+#: includes/admin.php:451
+msgid "Your Orchestra AI connections"
+msgstr "Suas conexões do Orchestra AI"
+
+#: includes/admin.php:452
+msgid "As a site administrator you see the connections of every user and can revoke them or lower their limit."
+msgstr "Como administrador do site, você vê as conexões de todos os usuários e pode revogar ou baixar o limite de cada uma."
+
+#: includes/admin.php:457
+msgid "Orchestra AI account"
+msgstr "Conta do Orchestra AI"
+
+#: includes/admin.php:458
+msgid "WordPress user"
+msgstr "Usuário do WordPress"
+
+#: includes/admin.php:459 includes/admin.php:490
+msgid "Limit"
+msgstr "Limite"
+
+#: includes/admin.php:460
+msgid "Created"
+msgstr "Criada em"
+
+#: includes/admin.php:461
+msgid "Last used"
+msgstr "Último uso"
+
+#: includes/admin.php:462
+msgid "Last IP"
+msgstr "Último IP"
+
+#: includes/admin.php:463
+msgid "Actions"
+msgstr "Ações"
+
+#: includes/admin.php:477
+msgid "connection code, no identification"
+msgstr "código de conexão, sem identificação"
+
+#: includes/admin.php:479
+msgid "older connection, no identification"
+msgstr "conexão antiga, sem identificação"
+
+#: includes/admin.php:492 includes/admin.php:500
+msgid "No limit (user permissions)"
+msgstr "Sem limite (permissões do usuário)"
+
+#: includes/admin.php:497
+msgid "Save"
+msgstr "Salvar"
+
+#: includes/admin.php:505
+msgid "no record"
+msgstr "sem registro"
+
+#: includes/admin.php:513
+msgid "Revoke"
+msgstr "Revogar"
+
+#: includes/admin.php:522
+msgid "Revoking cuts access immediately. To use it again, authorize again from Orchestra AI."
+msgstr "Revogar corta o acesso na hora. Para voltar a usar, autorize de novo pelo Orchestra AI."
+
+#: includes/admin.php:524
+msgid "No connections yet."
+msgstr "Nenhuma conexão ainda."
+
+#: includes/admin.php:537
+msgid "Authorize Orchestra AI"
+msgstr "Autorizar o Orchestra AI"
+
+#: includes/admin.php:541
+msgid "Back to Orchestra AI settings"
+msgstr "Voltar à tela do Orchestra AI"
+
+#: includes/admin.php:542
+msgid "Start again in Orchestra AI"
+msgstr "Pedir de novo no Orchestra AI"
+
+#. translators: 1: Orchestra AI account name, 2: account email, 3: WordPress username
+#: includes/admin.php:550
+#, php-format
+msgid "The Orchestra AI account %1$s (%2$s) wants to access this site as you (%3$s)."
+msgstr "A conta %1$s (%2$s) do Orchestra AI quer acessar este site como você (%3$s)."
+
+#. translators: %s: level name
+#: includes/admin.php:554
+#, php-format
+msgid "Requested level: %s."
+msgstr "Nível pedido: %s."
+
+#. translators: 1: site domain, 2: date and time
+#: includes/admin.php:557
+#, php-format
+msgid "Request for %1$s, valid until %2$s. Did not start this yourself? Decline."
+msgstr "Pedido para %1$s, válido até %2$s. Não foi você quem pediu? Recuse."
+
+#. translators: %s: comma separated emails
+#: includes/admin.php:563
+#, php-format
+msgid "Your WordPress user is already connected to other Orchestra AI accounts (%s). We recommend one WordPress user per person, so the site shows who did what."
+msgstr "Este usuário do WordPress já está ligado a outras contas do Orchestra AI (%s). Recomendamos um usuário do WordPress por pessoa, para o site mostrar quem fez o quê."
+
+#: includes/admin.php:574
+msgid "What the AI may do on this site at most"
+msgstr "O máximo que a IA pode fazer neste site"
+
+#: includes/admin.php:581
+msgid "This limit is enforced by WordPress itself. Only a site administrator can change it later, on this screen."
+msgstr "Este limite é aplicado pelo próprio WordPress. Depois, só quem administra o site pode mudar, nesta tela."
+
+#: includes/admin.php:585
+msgid "Approve"
+msgstr "Aprovar"
+
+#: includes/admin.php:586
+msgid "Decline"
+msgstr "Recusar"
+
+#: includes/elementor.php:18
+msgid "Elementor is not active on this site."
+msgstr "O Elementor não está ativo neste site."
+
+#: includes/elementor.php:22
+msgid "This item cannot be edited with Elementor."
+msgstr "Este item não pode ser editado pelo Elementor."
+
+#: includes/elementor.php:114
+msgid "Send POST to this same route with changes: [{\"id\": \"<element id>\", \"key\": \"<field key>\", \"value\": \"<new text>\"}]. Only the listed fields change; layout and style stay as they are."
+msgstr "Envie POST nesta mesma rota com changes: [{\"id\": \"<id do elemento>\", \"key\": \"<chave do campo>\", \"value\": \"<novo texto>\"}]. Só os campos listados mudam; layout e estilo ficam como estão."
+
+#: includes/elementor.php:187
+msgid "Your user cannot edit this item in Elementor."
+msgstr "O seu usuário não pode editar este item no Elementor."
+
+#: includes/elementor.php:194
+msgid "This revision does not belong to this item."
+msgstr "Esta revisão não pertence a este item."
+
+#: includes/elementor.php:206
+msgid "Your user cannot read the reference page."
+msgstr "O seu usuário não pode ler a página de referência."
+
+#: includes/elementor.php:213
+msgid "The reference page was not built with Elementor."
+msgstr "A página de referência não foi feita no Elementor."
+
+#: includes/elementor.php:232
+msgid "Send copy_from, changes, elements or restore_revision."
+msgstr "Informe copy_from, changes, elements ou restore_revision."
+
+#: includes/elementor.php:236
+msgid "This item was not built with Elementor. To build it in Elementor, use copy_from with a reference page."
+msgstr "Este item não foi feito no Elementor. Para montar no Elementor, use copy_from com uma página de referência."
+
+#: includes/elementor.php:261
+msgid "No change was applied: the elements or fields sent do not exist on this page."
+msgstr "Nenhuma alteração foi aplicada: os elementos ou campos informados não existem nesta página."
+
+#: includes/elementor.php:271
+msgid "Elementor refused to save."
+msgstr "O Elementor recusou a gravação."
+
+#: includes/elementor.php:274
+msgid "Elementor could not save this page."
+msgstr "O Elementor não conseguiu gravar esta página."
+
+#: includes/links.php:28
+msgid "Read, create, edit and publish"
+msgstr "Ler, criar, editar e publicar"
+
+#: includes/links.php:158
+msgid "This site allows this Orchestra AI connection to read only."
+msgstr "Este site liberou esta conexão do Orchestra AI só para leitura."

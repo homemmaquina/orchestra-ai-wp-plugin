@@ -69,5 +69,33 @@
     .orq { margin-right: 10px; }
     .orq-hero { padding: 20px; }
     .orq-hero h1 { font-size: 28px; }
-    .orq-table th:nth-child(3), .orq-table td:nth-child(3) { display: none; }
+    .orq-table th:nth-child(4), .orq-table td:nth-child(4) { display: none; }
+}
+
+/* 0.4: tela de autorização, outra forma de conectar e lista de conexões do site. */
+.orq-consent { max-width: 720px; border-color: var(--orq-sun); }
+.orq-ask { color: var(--orq-text) !important; font-size: 17px !important; }
+.orq-consent fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; }
+.orq-consent legend { color: var(--orq-text); font-weight: 600; margin-bottom: 10px; padding: 0; }
+.orq-consent-form { display: flex; flex-direction: column; gap: 16px; }
+.orq-choice { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--orq-line); background: var(--orq-field); color: var(--orq-text); cursor: pointer; }
+.orq-choice:has(input:checked) { border-color: var(--orq-sun); }
+.orq-choice input { margin: 0; }
+.orq-notice.is-warn { border-color: var(--orq-sun); }
+
+.orq-more { border-top: 1px solid var(--orq-line); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.orq-more[open] { gap: 12px; }
+.orq-more summary { color: var(--orq-text); font-weight: 600; cursor: pointer; min-height: 32px; }
+.orq-more summary:focus-visible, .orq select:focus-visible, .orq-choice input:focus-visible { outline: 2px solid var(--orq-focus); outline-offset: 2px; }
+.orq-more p { color: var(--orq-muted); margin-bottom: 12px; }
+
+.orq-table-wrap { overflow-x: auto; }
+.orq-table td strong { color: var(--orq-text); }
+.orq-table em { color: var(--orq-muted); }
+.orq-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.orq select { min-height: 36px; padding: 0 28px 0 10px; border-radius: 10px; border: 1px solid var(--orq-line); background-color: var(--orq-field); color: var(--orq-text); font-size: 13px; }
+.orq-btn.is-small { min-height: 36px; padding: 0 14px; font-size: 13px; }
+
+@media (max-width: 782px) {
+    .orq-table th:nth-child(5), .orq-table td:nth-child(5), .orq-table th:nth-child(6), .orq-table td:nth-child(6) { display: none; }
 }
