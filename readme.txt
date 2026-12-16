@@ -1,4 +1,4 @@
-=== Orchestra AI ===
+=== Orchestra AI by Homem Máquina ===
 Contributors: homemmaquina
 Tags: ai, assistant, application passwords, elementor, rest api
 Requires at least: 5.9

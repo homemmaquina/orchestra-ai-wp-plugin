@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Orchestra AI
+ * Plugin Name:       Orchestra AI by Homem Máquina
  * Plugin URI:        https://askorchestra.com
  * Description:       Connects your site to Orchestra AI. You approve each account in the dashboard, set a limit for what the AI may do and revoke access at any time.
  * Version:           0.4.0
