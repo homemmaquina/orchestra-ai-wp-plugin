@@ -1,16 +1,16 @@
 <?php
 /**
- * Plugin Name:       Orchestra AI
+ * Plugin Name:       Orchestra AI by Homem Máquina
  * Plugin URI:        https://askorchestra.com
  * Description:       Connects your site to Orchestra AI. You approve each account in the dashboard, set a limit for what the AI may do and revoke access at any time.
  * Version:           0.4.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Homem Máquina
- * Author URI:        https://askorchestra.com
+ * Author URI:        https://www.homemmaquina.com.br
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       orchestra-ai
+ * Text Domain:       orchestra-ai-by-homem-maquina
  * Domain Path:       /languages
  */
 
@@ -30,9 +30,7 @@ if (! defined('ORCHESTRA_AI_APP')) {
     define('ORCHESTRA_AI_APP', 'https://askorchestra.com');
 }
 
-add_action('init', function () {
-    load_plugin_textdomain('orchestra-ai', false, dirname(plugin_basename(ORCHESTRA_AI_FILE)).'/languages');
-});
+// Traduções: no WordPress.org o próprio WordPress carrega as do slug orchestra-ai (translate.wordpress.org).
 
 require_once __DIR__.'/includes/links.php';
 if (is_admin()) {
@@ -191,7 +189,7 @@ function orchestra_ai_rendered(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-by-homem-maquina'), ['status' => 404]);
     }
     $html = '';
     if (defined('ELEMENTOR_VERSION') && class_exists('\Elementor\Plugin') && get_post_meta($post->ID, '_elementor_edit_mode', true) === 'builder') {
@@ -232,7 +230,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-by-homem-maquina'), ['status' => 404]);
     }
     $builder = 'classic';
     $tree = [];
@@ -289,28 +287,28 @@ function orchestra_ai_structure(WP_REST_Request $request)
     return [
         'id' => $post->ID, 'builder' => $builder, 'template' => get_page_template_slug($post) ?: 'default',
         'parent' => (int) $post->post_parent, 'structure' => $tree,
-        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai') : null,
+        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai-by-homem-maquina') : null,
     ];
 }
 
 /** Onde um texto aparece no site (simulação de busca e troca: só conta, não altera). */
 function orchestra_ai_search(WP_REST_Request $request): array
 {
-    global $wpdb;
     $term = (string) $request['term'];
     if (strlen($term) < 3) {
-        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai')];
+        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai-by-homem-maquina')];
     }
-    $like = '%'.$wpdb->esc_like($term).'%';
-    $types = array_values(get_post_types(['public' => true]));
-    $placeholders = implode(',', array_fill(0, count($types), '%s'));
-    // Busca pontual, sem cache; $placeholders é só uma lista de %s, um para cada tipo de conteúdo.
-    // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-    $rows = $wpdb->get_results($wpdb->prepare(
-        "SELECT ID, post_title, post_type, post_status FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','pending','private') AND post_type IN ({$placeholders}) AND (post_content LIKE %s OR post_title LIKE %s) ORDER BY post_modified DESC LIMIT 100",
-        array_merge($types, [$like, $like])
-    ));
-    // phpcs:enable
+    // Busca do próprio WordPress (título, resumo e conteúdo), sem SQL direto.
+    $rows = get_posts([
+        's' => $term,
+        'sentence' => true, // o texto inteiro, como estava escrito, e não palavra por palavra
+        'post_type' => array_values(get_post_types(['public' => true])),
+        'post_status' => ['publish', 'draft', 'pending', 'private'],
+        'posts_per_page' => 100,
+        'orderby' => 'modified',
+        'order' => 'DESC',
+        'no_found_rows' => true,
+    ]);
     $items = [];
     foreach ($rows as $row) {
         if (current_user_can('edit_post', (int) $row->ID)) {
