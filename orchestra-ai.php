@@ -30,9 +30,7 @@ if (! defined('ORCHESTRA_AI_APP')) {
     define('ORCHESTRA_AI_APP', 'https://askorchestra.com');
 }
 
-add_action('init', function () {
-    load_plugin_textdomain('orchestra-ai', false, dirname(plugin_basename(ORCHESTRA_AI_FILE)).'/languages');
-});
+// Traduções: no WordPress.org o próprio WordPress carrega as do slug orchestra-ai (translate.wordpress.org).
 
 require_once __DIR__.'/includes/links.php';
 if (is_admin()) {
@@ -296,21 +294,21 @@ function orchestra_ai_structure(WP_REST_Request $request)
 /** Onde um texto aparece no site (simulação de busca e troca: só conta, não altera). */
 function orchestra_ai_search(WP_REST_Request $request): array
 {
-    global $wpdb;
     $term = (string) $request['term'];
     if (strlen($term) < 3) {
         return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai')];
     }
-    $like = '%'.$wpdb->esc_like($term).'%';
-    $types = array_values(get_post_types(['public' => true]));
-    $placeholders = implode(',', array_fill(0, count($types), '%s'));
-    // Busca pontual, sem cache; $placeholders é só uma lista de %s, um para cada tipo de conteúdo.
-    // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-    $rows = $wpdb->get_results($wpdb->prepare(
-        "SELECT ID, post_title, post_type, post_status FROM {$wpdb->posts} WHERE post_status IN ('publish','draft','pending','private') AND post_type IN ({$placeholders}) AND (post_content LIKE %s OR post_title LIKE %s) ORDER BY post_modified DESC LIMIT 100",
-        array_merge($types, [$like, $like])
-    ));
-    // phpcs:enable
+    // Busca do próprio WordPress (título, resumo e conteúdo), sem SQL direto.
+    $rows = get_posts([
+        's' => $term,
+        'sentence' => true, // o texto inteiro, como estava escrito, e não palavra por palavra
+        'post_type' => array_values(get_post_types(['public' => true])),
+        'post_status' => ['publish', 'draft', 'pending', 'private'],
+        'posts_per_page' => 100,
+        'orderby' => 'modified',
+        'order' => 'DESC',
+        'no_found_rows' => true,
+    ]);
     $items = [];
     foreach ($rows as $row) {
         if (current_user_can('edit_post', (int) $row->ID)) {
