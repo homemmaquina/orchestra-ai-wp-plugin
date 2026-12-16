@@ -7,7 +7,7 @@
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Homem Máquina
- * Author URI:        https://askorchestra.com
+ * Author URI:        https://www.homemmaquina.com.br
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       orchestra-ai
