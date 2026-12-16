@@ -25,12 +25,12 @@ add_action('admin_enqueue_scripts', function ($hook) {
     if ($hook === 'toplevel_page_orchestra-ai') {
         wp_enqueue_style('orchestra-ai-admin', plugins_url('assets/admin.css', ORCHESTRA_AI_FILE), [], ORCHESTRA_AI_VERSION);
         wp_enqueue_script('orchestra-ai-admin', plugins_url('assets/admin.js', ORCHESTRA_AI_FILE), [], ORCHESTRA_AI_VERSION, true);
-        wp_localize_script('orchestra-ai-admin', 'orchestraAi', ['copied' => __('Copied', 'orchestra-ai')]);
+        wp_localize_script('orchestra-ai-admin', 'orchestraAi', ['copied' => __('Copied', 'orchestra-ai-by-homem-maquina')]);
     }
 });
 
 add_filter('plugin_action_links_'.plugin_basename(ORCHESTRA_AI_FILE), function (array $links) {
-    array_unshift($links, '<a href="'.esc_url(admin_url('admin.php?page=orchestra-ai')).'">'.esc_html__('Connect', 'orchestra-ai').'</a>');
+    array_unshift($links, '<a href="'.esc_url(admin_url('admin.php?page=orchestra-ai')).'">'.esc_html__('Connect', 'orchestra-ai-by-homem-maquina').'</a>');
 
     return $links;
 });
@@ -111,7 +111,7 @@ function orchestra_ai_app_call(string $path, ?array $body = null)
         $response = wp_remote_post($url, $args);
     }
     if (is_wp_error($response)) {
-        return new WP_Error('orchestra_unreachable', __('Could not reach Orchestra AI right now. Try again in a few minutes.', 'orchestra-ai'));
+        return new WP_Error('orchestra_unreachable', __('Could not reach Orchestra AI right now. Try again in a few minutes.', 'orchestra-ai-by-homem-maquina'));
     }
     $data = json_decode((string) wp_remote_retrieve_body($response), true);
 
@@ -132,16 +132,16 @@ function orchestra_ai_fetch_request(string $id)
     if ($result['status'] !== 200) {
         switch ($result['status']) {
             case 404:
-                $message = __('Authorization request not found. Start again in Orchestra AI.', 'orchestra-ai');
+                $message = __('Authorization request not found. Start again in Orchestra AI.', 'orchestra-ai-by-homem-maquina');
                 break;
             case 409:
-                $message = __('This authorization request was already used. Start again in Orchestra AI.', 'orchestra-ai');
+                $message = __('This authorization request was already used. Start again in Orchestra AI.', 'orchestra-ai-by-homem-maquina');
                 break;
             case 410:
-                $message = __('This authorization request expired (it lasts 15 minutes). Start again in Orchestra AI.', 'orchestra-ai');
+                $message = __('This authorization request expired (it lasts 15 minutes). Start again in Orchestra AI.', 'orchestra-ai-by-homem-maquina');
                 break;
             default:
-                $message = __('Orchestra AI refused this authorization request.', 'orchestra-ai');
+                $message = __('Orchestra AI refused this authorization request.', 'orchestra-ai-by-homem-maquina');
         }
 
         return new WP_Error('orchestra_request', $message);
@@ -153,14 +153,14 @@ function orchestra_ai_fetch_request(string $id)
     $host = strtolower(sanitize_text_field((string) ($data['site_host'] ?? '')));
     $expires = strtotime((string) ($data['expires_at'] ?? ''));
     if ($name === '' || $email === '' || ! in_array($level, ['read', 'draft', 'approve', 'publish'], true) || $host === '' || ! $expires) {
-        return new WP_Error('orchestra_request', __('Orchestra AI sent an incomplete authorization request.', 'orchestra-ai'));
+        return new WP_Error('orchestra_request', __('Orchestra AI sent an incomplete authorization request.', 'orchestra-ai-by-homem-maquina'));
     }
     if ($host !== strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST))) {
         /* translators: %s: site domain the request was made for */
-        return new WP_Error('orchestra_request', sprintf(__('This authorization request was made for another site (%s), not this one.', 'orchestra-ai'), $host));
+        return new WP_Error('orchestra_request', sprintf(__('This authorization request was made for another site (%s), not this one.', 'orchestra-ai-by-homem-maquina'), $host));
     }
     if ($expires <= time()) {
-        return new WP_Error('orchestra_request', __('This authorization request expired (it lasts 15 minutes). Start again in Orchestra AI.', 'orchestra-ai'));
+        return new WP_Error('orchestra_request', __('This authorization request expired (it lasts 15 minutes). Start again in Orchestra AI.', 'orchestra-ai-by-homem-maquina'));
     }
 
     return ['name' => $name, 'email' => $email, 'level' => $level, 'max' => orchestra_ai_ceiling_for_level($level), 'host' => $host, 'expires' => $expires];
@@ -171,13 +171,13 @@ function orchestra_ai_level_label(string $level): string
 {
     switch ($level) {
         case 'publish':
-            return __('Read, create, edit and publish without asking', 'orchestra-ai');
+            return __('Read, create, edit and publish without asking', 'orchestra-ai-by-homem-maquina');
         case 'approve':
-            return __('Drafts freely; publish and edit live content only after approval in Orchestra AI', 'orchestra-ai');
+            return __('Drafts freely; publish and edit live content only after approval in Orchestra AI', 'orchestra-ai-by-homem-maquina');
         case 'draft':
-            return __('Read and create drafts', 'orchestra-ai');
+            return __('Read and create drafts', 'orchestra-ai-by-homem-maquina');
         default:
-            return __('Read only', 'orchestra-ai');
+            return __('Read only', 'orchestra-ai-by-homem-maquina');
     }
 }
 
@@ -220,7 +220,7 @@ function orchestra_ai_consent_action(string $do): void
 {
     $id = orchestra_ai_request_id();
     if (! $id) {
-        wp_die(esc_html__('Invalid authorization request.', 'orchestra-ai'), 400);
+        wp_die(esc_html__('Invalid authorization request.', 'orchestra-ai-by-homem-maquina'), 400);
     }
     check_admin_referer('orchestra_ai_consent_'.$id);
     $return = ORCHESTRA_AI_APP.'/fontes/wordpress/retorno?pedido='.rawurlencode($id);
@@ -238,7 +238,7 @@ function orchestra_ai_consent_action(string $do): void
     }
     $user = wp_get_current_user();
     if (! class_exists('WP_Application_Passwords') || ! wp_is_application_passwords_available_for_user($user)) {
-        orchestra_ai_flash('bad', __('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai'));
+        orchestra_ai_flash('bad', __('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-by-homem-maquina'));
         orchestra_ai_back();
     }
     $ceiling = isset($_POST['ceiling']) ? sanitize_key(wp_unslash($_POST['ceiling'])) : '';
@@ -268,7 +268,7 @@ function orchestra_ai_consent_action(string $do): void
         // O Orchestra não recebeu: a senha não fica solta no site.
         WP_Application_Passwords::delete_application_password($user->ID, (string) $item['uuid']);
         orchestra_ai_forget_link((string) $item['uuid']);
-        orchestra_ai_flash('bad', is_wp_error($sent) ? $sent->get_error_message() : __('Orchestra AI did not accept the authorization. Nothing was connected. Start again in Orchestra AI.', 'orchestra-ai'));
+        orchestra_ai_flash('bad', is_wp_error($sent) ? $sent->get_error_message() : __('Orchestra AI did not accept the authorization. Nothing was connected. Start again in Orchestra AI.', 'orchestra-ai-by-homem-maquina'));
         orchestra_ai_back();
     }
 
@@ -285,7 +285,7 @@ function orchestra_ai_manage_action(string $do): void
     $mine = $owner === get_current_user_id();
     $admin = current_user_can('manage_options') && ($mine || current_user_can('edit_user', $owner));
     if (! $mine && ! $admin) {
-        wp_die(esc_html__('You are not allowed to manage this connection.', 'orchestra-ai'), 403);
+        wp_die(esc_html__('You are not allowed to manage this connection.', 'orchestra-ai-by-homem-maquina'), 403);
     }
     $found = null;
     foreach (orchestra_ai_connections($owner) as $item) {
@@ -294,30 +294,30 @@ function orchestra_ai_manage_action(string $do): void
         }
     }
     if (! $found) {
-        orchestra_ai_flash('bad', __('Connection not found. It may have been revoked already.', 'orchestra-ai'));
+        orchestra_ai_flash('bad', __('Connection not found. It may have been revoked already.', 'orchestra-ai-by-homem-maquina'));
         orchestra_ai_back();
     }
 
     if ($do === 'revoke') {
         WP_Application_Passwords::delete_application_password($owner, $uuid);
         orchestra_ai_forget_link($uuid);
-        orchestra_ai_flash('ok', __('Connection revoked. Orchestra AI no longer reaches the site with it.', 'orchestra-ai'));
+        orchestra_ai_flash('ok', __('Connection revoked. Orchestra AI no longer reaches the site with it.', 'orchestra-ai-by-homem-maquina'));
         orchestra_ai_back();
     }
 
     if (! $admin) {
-        wp_die(esc_html__('Only site administrators can change a connection limit.', 'orchestra-ai'), 403);
+        wp_die(esc_html__('Only site administrators can change a connection limit.', 'orchestra-ai-by-homem-maquina'), 403);
     }
     $ceiling = isset($_POST['ceiling']) ? sanitize_key(wp_unslash($_POST['ceiling'])) : '';
     if (! orchestra_ai_is_ceiling($ceiling)) {
-        orchestra_ai_flash('bad', __('Choose a valid limit.', 'orchestra-ai'));
+        orchestra_ai_flash('bad', __('Choose a valid limit.', 'orchestra-ai-by-homem-maquina'));
         orchestra_ai_back();
     }
     $link = orchestra_ai_link($uuid) ?: ['name' => '', 'email' => '', 'request' => '', 'user_id' => $owner, 'created' => (int) ($found['created'] ?? time()), 'legacy' => true];
     $link['ceiling'] = $ceiling;
     orchestra_ai_save_link($uuid, $link);
     /* translators: %s: limit name, such as "Read only" */
-    orchestra_ai_flash('ok', sprintf(__('Limit updated: %s. It applies from the next call.', 'orchestra-ai'), orchestra_ai_ceiling_label($ceiling)));
+    orchestra_ai_flash('ok', sprintf(__('Limit updated: %s. It applies from the next call.', 'orchestra-ai-by-homem-maquina'), orchestra_ai_ceiling_label($ceiling)));
     orchestra_ai_back();
 }
 
@@ -325,7 +325,7 @@ function orchestra_ai_manage_action(string $do): void
 function orchestra_ai_create_code(WP_User $user)
 {
     if (! class_exists('WP_Application_Passwords') || ! wp_is_application_passwords_available_for_user($user)) {
-        return new WP_Error('orchestra_unavailable', __('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai'));
+        return new WP_Error('orchestra_unavailable', __('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-by-homem-maquina'));
     }
     $created = WP_Application_Passwords::create_new_application_password($user->ID, ['name' => ORCHESTRA_AI_PASSWORD_NAME]);
     if (is_wp_error($created)) {
@@ -340,13 +340,13 @@ function orchestra_ai_create_code(WP_User $user)
 
 function orchestra_ai_date($timestamp): string
 {
-    return $timestamp ? wp_date(get_option('date_format').' '.get_option('time_format'), (int) $timestamp) : __('never', 'orchestra-ai');
+    return $timestamp ? wp_date(get_option('date_format').' '.get_option('time_format'), (int) $timestamp) : __('never', 'orchestra-ai-by-homem-maquina');
 }
 
 function orchestra_ai_admin_page(): void
 {
     if (! current_user_can('edit_pages')) {
-        wp_die(esc_html__('You are not allowed to open this page.', 'orchestra-ai'), 403);
+        wp_die(esc_html__('You are not allowed to open this page.', 'orchestra-ai-by-homem-maquina'), 403);
     }
     $user = wp_get_current_user();
     $code = null;
@@ -378,11 +378,11 @@ function orchestra_ai_admin_page(): void
         <header class="orq-hero">
             <img src="<?php echo esc_url(plugins_url('assets/icon.svg', ORCHESTRA_AI_FILE)); ?>" alt="" width="56" height="56" />
             <div>
-                <p class="orq-eyebrow"><?php /* translators: %s: plugin version */ echo esc_html(sprintf(__('Plugin %s', 'orchestra-ai'), ORCHESTRA_AI_VERSION)); ?></p>
+                <p class="orq-eyebrow"><?php /* translators: %s: plugin version */ echo esc_html(sprintf(__('Plugin %s', 'orchestra-ai-by-homem-maquina'), ORCHESTRA_AI_VERSION)); ?></p>
                 <h1>Orchestra AI</h1>
-                <p class="orq-lead"><?php esc_html_e('Connect this site to your AI assistant. You decide what it can do, and you can revoke access at any time.', 'orchestra-ai'); ?></p>
+                <p class="orq-lead"><?php esc_html_e('Connect this site to your AI assistant. You decide what it can do, and you can revoke access at any time.', 'orchestra-ai-by-homem-maquina'); ?></p>
             </div>
-            <span class="orq-pill <?php echo $connections ? 'is-on' : ''; ?>"><?php echo $connections ? esc_html__('Connected', 'orchestra-ai') : esc_html__('Not connected yet', 'orchestra-ai'); ?></span>
+            <span class="orq-pill <?php echo $connections ? 'is-on' : ''; ?>"><?php echo $connections ? esc_html__('Connected', 'orchestra-ai-by-homem-maquina') : esc_html__('Not connected yet', 'orchestra-ai-by-homem-maquina'); ?></span>
         </header>
 
         <?php if ($error) { ?><div class="orq-notice is-bad" role="alert"><?php echo esc_html($error); ?></div><?php } ?>
@@ -396,72 +396,72 @@ function orchestra_ai_admin_page(): void
 
         <?php if ($code) { ?>
             <section class="orq-card orq-code" aria-labelledby="orq-code-title">
-                <h2 id="orq-code-title"><?php esc_html_e('Your connection code', 'orchestra-ai'); ?></h2>
-                <p><?php esc_html_e('Copy it now. For security it is shown only this once and the plugin does not keep a copy.', 'orchestra-ai'); ?></p>
+                <h2 id="orq-code-title"><?php esc_html_e('Your connection code', 'orchestra-ai-by-homem-maquina'); ?></h2>
+                <p><?php esc_html_e('Copy it now. For security it is shown only this once and the plugin does not keep a copy.', 'orchestra-ai-by-homem-maquina'); ?></p>
                 <textarea id="orq-code" readonly rows="3" spellcheck="false" autocomplete="off"><?php echo esc_textarea($code); ?></textarea>
                 <div class="orq-actions">
-                    <button type="button" class="orq-btn is-primary" id="orq-copy"><?php esc_html_e('Copy code', 'orchestra-ai'); ?></button>
-                    <a class="orq-btn" href="<?php echo esc_url($connectUrl); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Orchestra AI', 'orchestra-ai'); ?></a>
+                    <button type="button" class="orq-btn is-primary" id="orq-copy"><?php esc_html_e('Copy code', 'orchestra-ai-by-homem-maquina'); ?></button>
+                    <a class="orq-btn" href="<?php echo esc_url($connectUrl); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Orchestra AI', 'orchestra-ai-by-homem-maquina'); ?></a>
                 </div>
-                <p class="orq-small"><?php esc_html_e('In Orchestra AI, paste it in the "Connection code" field and choose what the AI can do. Do not email this code or paste it into a chat with the AI.', 'orchestra-ai'); ?></p>
+                <p class="orq-small"><?php esc_html_e('In Orchestra AI, paste it in the "Connection code" field and choose what the AI can do. Do not email this code or paste it into a chat with the AI.', 'orchestra-ai-by-homem-maquina'); ?></p>
             </section>
         <?php } ?>
 
         <div class="orq-grid">
             <section class="orq-card" aria-labelledby="orq-connect-title">
-                <h2 id="orq-connect-title"><?php echo $connections ? esc_html__('Connect another account', 'orchestra-ai') : esc_html__('Connect in three steps', 'orchestra-ai'); ?></h2>
+                <h2 id="orq-connect-title"><?php echo $connections ? esc_html__('Connect another account', 'orchestra-ai-by-homem-maquina') : esc_html__('Connect in three steps', 'orchestra-ai-by-homem-maquina'); ?></h2>
                 <ol class="orq-steps">
-                    <li><?php esc_html_e('In Orchestra AI, open the WordPress connector and choose "Authorize on the site".', 'orchestra-ai'); ?></li>
-                    <li><?php esc_html_e('You come back to this screen, see which Orchestra AI account is asking and choose the limit.', 'orchestra-ai'); ?></li>
-                    <li><?php /* translators: %s: WordPress username */ echo esc_html(sprintf(__('Approve. The connection uses your user (%s) and never goes beyond your permissions or the limit you chose.', 'orchestra-ai'), $user->user_login)); ?></li>
+                    <li><?php esc_html_e('In Orchestra AI, open the WordPress connector and choose "Authorize on the site".', 'orchestra-ai-by-homem-maquina'); ?></li>
+                    <li><?php esc_html_e('You come back to this screen, see which Orchestra AI account is asking and choose the limit.', 'orchestra-ai-by-homem-maquina'); ?></li>
+                    <li><?php /* translators: %s: WordPress username */ echo esc_html(sprintf(__('Approve. The connection uses your user (%s) and never goes beyond your permissions or the limit you chose.', 'orchestra-ai-by-homem-maquina'), $user->user_login)); ?></li>
                 </ol>
-                <a class="orq-btn is-primary" href="<?php echo esc_url($connectUrl); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Orchestra AI', 'orchestra-ai'); ?></a>
-                <p class="orq-small"><?php esc_html_e('We recommend one WordPress user per person, so the site shows who did what.', 'orchestra-ai'); ?></p>
+                <a class="orq-btn is-primary" href="<?php echo esc_url($connectUrl); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Orchestra AI', 'orchestra-ai-by-homem-maquina'); ?></a>
+                <p class="orq-small"><?php esc_html_e('We recommend one WordPress user per person, so the site shows who did what.', 'orchestra-ai-by-homem-maquina'); ?></p>
 
                 <details class="orq-more" <?php echo $code || $error ? 'open' : ''; ?>>
-                    <summary><?php esc_html_e('Another way to connect', 'orchestra-ai'); ?></summary>
-                    <p><?php esc_html_e('Generate a connection code and paste it in Orchestra AI. The code does not say which Orchestra AI account uses it, so prefer the authorization above.', 'orchestra-ai'); ?></p>
+                    <summary><?php esc_html_e('Another way to connect', 'orchestra-ai-by-homem-maquina'); ?></summary>
+                    <p><?php esc_html_e('Generate a connection code and paste it in Orchestra AI. The code does not say which Orchestra AI account uses it, so prefer the authorization above.', 'orchestra-ai-by-homem-maquina'); ?></p>
                     <?php if ($available) { ?>
                         <form method="post">
                             <?php wp_nonce_field('orchestra_ai_action'); ?>
                             <input type="hidden" name="orchestra_ai_do" value="generate" />
-                            <button type="submit" class="orq-btn"><?php esc_html_e('Generate connection code', 'orchestra-ai'); ?></button>
+                            <button type="submit" class="orq-btn"><?php esc_html_e('Generate connection code', 'orchestra-ai-by-homem-maquina'); ?></button>
                         </form>
                     <?php } else { ?>
-                        <div class="orq-notice is-bad"><?php esc_html_e('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai'); ?></div>
+                        <div class="orq-notice is-bad"><?php esc_html_e('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-by-homem-maquina'); ?></div>
                     <?php } ?>
                 </details>
             </section>
 
             <section class="orq-card" aria-labelledby="orq-sees-title">
-                <h2 id="orq-sees-title"><?php esc_html_e('What the assistant can see', 'orchestra-ai'); ?></h2>
+                <h2 id="orq-sees-title"><?php esc_html_e('What the assistant can see', 'orchestra-ai-by-homem-maquina'); ?></h2>
                 <ul class="orq-list">
-                    <li><?php esc_html_e('Theme colors, fonts, spacing and widths, to follow the site style.', 'orchestra-ai'); ?></li>
-                    <li><?php esc_html_e('The page as visitors get it, with headings in order and images without alternative text.', 'orchestra-ai'); ?></li>
+                    <li><?php esc_html_e('Theme colors, fonts, spacing and widths, to follow the site style.', 'orchestra-ai-by-homem-maquina'); ?></li>
+                    <li><?php esc_html_e('The page as visitors get it, with headings in order and images without alternative text.', 'orchestra-ai-by-homem-maquina'); ?></li>
                     <li><?php echo $builders
                         /* translators: %s: comma separated list of page builders */
-                        ? esc_html(sprintf(__('How each page is built (%s detected).', 'orchestra-ai'), implode(', ', $builders)))
-                        : esc_html__('How each page is built.', 'orchestra-ai'); ?></li>
-                    <li><?php esc_html_e('Where a text appears on the site, without changing anything.', 'orchestra-ai'); ?></li>
+                        ? esc_html(sprintf(__('How each page is built (%s detected).', 'orchestra-ai-by-homem-maquina'), implode(', ', $builders)))
+                        : esc_html__('How each page is built.', 'orchestra-ai-by-homem-maquina'); ?></li>
+                    <li><?php esc_html_e('Where a text appears on the site, without changing anything.', 'orchestra-ai-by-homem-maquina'); ?></li>
                 </ul>
-                <p class="orq-small"><?php esc_html_e('Creating and editing content follows the level chosen in Orchestra AI and never goes beyond the limit set here.', 'orchestra-ai'); ?></p>
+                <p class="orq-small"><?php esc_html_e('Creating and editing content follows the level chosen in Orchestra AI and never goes beyond the limit set here.', 'orchestra-ai-by-homem-maquina'); ?></p>
             </section>
         </div>
 
         <section class="orq-card" aria-labelledby="orq-list-title">
-            <h2 id="orq-list-title"><?php echo $admin ? esc_html__('Orchestra AI connections on this site', 'orchestra-ai') : esc_html__('Your Orchestra AI connections', 'orchestra-ai'); ?></h2>
-            <?php if ($admin) { ?><p class="orq-small"><?php esc_html_e('As a site administrator you see the connections of every user and can revoke them or lower their limit.', 'orchestra-ai'); ?></p><?php } ?>
+            <h2 id="orq-list-title"><?php echo $admin ? esc_html__('Orchestra AI connections on this site', 'orchestra-ai-by-homem-maquina') : esc_html__('Your Orchestra AI connections', 'orchestra-ai-by-homem-maquina'); ?></h2>
+            <?php if ($admin) { ?><p class="orq-small"><?php esc_html_e('As a site administrator you see the connections of every user and can revoke them or lower their limit.', 'orchestra-ai-by-homem-maquina'); ?></p><?php } ?>
             <?php if ($connections) { ?>
                 <div class="orq-table-wrap">
                 <table class="orq-table">
                     <thead><tr>
-                        <th><?php esc_html_e('Orchestra AI account', 'orchestra-ai'); ?></th>
-                        <th><?php esc_html_e('WordPress user', 'orchestra-ai'); ?></th>
-                        <th><?php esc_html_e('Limit', 'orchestra-ai'); ?></th>
-                        <th><?php esc_html_e('Created', 'orchestra-ai'); ?></th>
-                        <th><?php esc_html_e('Last used', 'orchestra-ai'); ?></th>
-                        <th><?php esc_html_e('Last IP', 'orchestra-ai'); ?></th>
-                        <th><span class="screen-reader-text"><?php esc_html_e('Actions', 'orchestra-ai'); ?></span></th>
+                        <th><?php esc_html_e('Orchestra AI account', 'orchestra-ai-by-homem-maquina'); ?></th>
+                        <th><?php esc_html_e('WordPress user', 'orchestra-ai-by-homem-maquina'); ?></th>
+                        <th><?php esc_html_e('Limit', 'orchestra-ai-by-homem-maquina'); ?></th>
+                        <th><?php esc_html_e('Created', 'orchestra-ai-by-homem-maquina'); ?></th>
+                        <th><?php esc_html_e('Last used', 'orchestra-ai-by-homem-maquina'); ?></th>
+                        <th><?php esc_html_e('Last IP', 'orchestra-ai-by-homem-maquina'); ?></th>
+                        <th><span class="screen-reader-text"><?php esc_html_e('Actions', 'orchestra-ai-by-homem-maquina'); ?></span></th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($connections as $item) {
@@ -475,9 +475,9 @@ function orchestra_ai_admin_page(): void
                                 <?php if ($link && ! empty($link['email'])) { ?>
                                     <strong><?php echo esc_html((string) $link['name']); ?></strong><br /><span class="orq-small"><?php echo esc_html((string) $link['email']); ?></span>
                                 <?php } elseif ($link && ($link['via'] ?? '') === 'code') { ?>
-                                    <em><?php esc_html_e('connection code, no identification', 'orchestra-ai'); ?></em>
+                                    <em><?php esc_html_e('connection code, no identification', 'orchestra-ai-by-homem-maquina'); ?></em>
                                 <?php } else { ?>
-                                    <em><?php esc_html_e('older connection, no identification', 'orchestra-ai'); ?></em>
+                                    <em><?php esc_html_e('older connection, no identification', 'orchestra-ai-by-homem-maquina'); ?></em>
                                 <?php } ?>
                             </td>
                             <td><?php echo esc_html($owner ? $owner->user_login : '#'.(int) $item['user_id']); ?></td>
@@ -488,22 +488,22 @@ function orchestra_ai_admin_page(): void
                                         <input type="hidden" name="orchestra_ai_do" value="ceiling" />
                                         <input type="hidden" name="uuid" value="<?php echo esc_attr((string) $item['uuid']); ?>" />
                                         <input type="hidden" name="user_id" value="<?php echo esc_attr((string) (int) $item['user_id']); ?>" />
-                                        <label class="screen-reader-text" for="orq-ceiling-<?php echo esc_attr((string) $item['uuid']); ?>"><?php esc_html_e('Limit', 'orchestra-ai'); ?></label>
+                                        <label class="screen-reader-text" for="orq-ceiling-<?php echo esc_attr((string) $item['uuid']); ?>"><?php esc_html_e('Limit', 'orchestra-ai-by-homem-maquina'); ?></label>
                                         <select id="orq-ceiling-<?php echo esc_attr((string) $item['uuid']); ?>" name="ceiling">
-                                            <?php if (! $ceiling) { ?><option value="" selected disabled><?php esc_html_e('No limit (user permissions)', 'orchestra-ai'); ?></option><?php } ?>
+                                            <?php if (! $ceiling) { ?><option value="" selected disabled><?php esc_html_e('No limit (user permissions)', 'orchestra-ai-by-homem-maquina'); ?></option><?php } ?>
                                             <?php foreach (ORCHESTRA_AI_CEILINGS as $option) { ?>
                                                 <option value="<?php echo esc_attr($option); ?>" <?php selected($ceiling, $option); ?>><?php echo esc_html(orchestra_ai_ceiling_label($option)); ?></option>
                                             <?php } ?>
                                         </select>
-                                        <button type="submit" class="orq-btn is-small"><?php esc_html_e('Save', 'orchestra-ai'); ?></button>
+                                        <button type="submit" class="orq-btn is-small"><?php esc_html_e('Save', 'orchestra-ai-by-homem-maquina'); ?></button>
                                     </form>
                                 <?php } else { ?>
-                                    <?php echo esc_html($ceiling ? orchestra_ai_ceiling_label($ceiling) : __('No limit (user permissions)', 'orchestra-ai')); ?>
+                                    <?php echo esc_html($ceiling ? orchestra_ai_ceiling_label($ceiling) : __('No limit (user permissions)', 'orchestra-ai-by-homem-maquina')); ?>
                                 <?php } ?>
                             </td>
                             <td><?php echo esc_html(orchestra_ai_date($item['created'] ?? 0)); ?></td>
                             <td><?php echo esc_html(orchestra_ai_date($item['last_used'] ?? 0)); ?></td>
-                            <td><?php echo esc_html(! empty($item['last_ip']) ? (string) $item['last_ip'] : __('no record', 'orchestra-ai')); ?></td>
+                            <td><?php echo esc_html(! empty($item['last_ip']) ? (string) $item['last_ip'] : __('no record', 'orchestra-ai-by-homem-maquina')); ?></td>
                             <td>
                                 <?php if ($canManage) { ?>
                                     <form method="post">
@@ -511,7 +511,7 @@ function orchestra_ai_admin_page(): void
                                         <input type="hidden" name="orchestra_ai_do" value="revoke" />
                                         <input type="hidden" name="uuid" value="<?php echo esc_attr((string) $item['uuid']); ?>" />
                                         <input type="hidden" name="user_id" value="<?php echo esc_attr((string) (int) $item['user_id']); ?>" />
-                                        <button type="submit" class="orq-btn is-danger"><?php esc_html_e('Revoke', 'orchestra-ai'); ?></button>
+                                        <button type="submit" class="orq-btn is-danger"><?php esc_html_e('Revoke', 'orchestra-ai-by-homem-maquina'); ?></button>
                                     </form>
                                 <?php } ?>
                             </td>
@@ -520,9 +520,9 @@ function orchestra_ai_admin_page(): void
                     </tbody>
                 </table>
                 </div>
-                <p class="orq-small"><?php esc_html_e('Revoking cuts access immediately. To use it again, authorize again from Orchestra AI.', 'orchestra-ai'); ?></p>
+                <p class="orq-small"><?php esc_html_e('Revoking cuts access immediately. To use it again, authorize again from Orchestra AI.', 'orchestra-ai-by-homem-maquina'); ?></p>
             <?php } else { ?>
-                <p class="orq-empty"><?php esc_html_e('No connections yet.', 'orchestra-ai'); ?></p>
+                <p class="orq-empty"><?php esc_html_e('No connections yet.', 'orchestra-ai-by-homem-maquina'); ?></p>
             <?php } ?>
         </section>
     </div>
@@ -535,12 +535,12 @@ function orchestra_ai_consent_screen(string $id, $request, WP_User $user, bool $
     $action = admin_url('admin.php?page=orchestra-ai&orchestra_request='.rawurlencode($id));
     ?>
     <section class="orq-card orq-consent" aria-labelledby="orq-consent-title">
-        <h2 id="orq-consent-title"><?php esc_html_e('Authorize Orchestra AI', 'orchestra-ai'); ?></h2>
+        <h2 id="orq-consent-title"><?php esc_html_e('Authorize Orchestra AI', 'orchestra-ai-by-homem-maquina'); ?></h2>
         <?php if (is_wp_error($request)) { ?>
             <div class="orq-notice is-bad" role="alert"><?php echo esc_html($request->get_error_message()); ?></div>
             <div class="orq-actions">
-                <a class="orq-btn" href="<?php echo esc_url(admin_url('admin.php?page=orchestra-ai')); ?>"><?php esc_html_e('Back to Orchestra AI settings', 'orchestra-ai'); ?></a>
-                <a class="orq-btn" href="<?php echo esc_url(ORCHESTRA_AI_APP.'/fontes/wordpress'); ?>"><?php esc_html_e('Start again in Orchestra AI', 'orchestra-ai'); ?></a>
+                <a class="orq-btn" href="<?php echo esc_url(admin_url('admin.php?page=orchestra-ai')); ?>"><?php esc_html_e('Back to Orchestra AI settings', 'orchestra-ai-by-homem-maquina'); ?></a>
+                <a class="orq-btn" href="<?php echo esc_url(ORCHESTRA_AI_APP.'/fontes/wordpress'); ?>"><?php esc_html_e('Start again in Orchestra AI', 'orchestra-ai-by-homem-maquina'); ?></a>
             </div>
         <?php } else {
             $others = orchestra_ai_other_accounts((int) $user->ID, $request['email']);
@@ -548,43 +548,43 @@ function orchestra_ai_consent_screen(string $id, $request, WP_User $user, bool $
             <p class="orq-ask"><?php
                 echo wp_kses(sprintf(
                     /* translators: 1: Orchestra AI account name, 2: account email, 3: WordPress username */
-                    __('The Orchestra AI account %1$s (%2$s) wants to access this site as you (%3$s).', 'orchestra-ai'),
+                    __('The Orchestra AI account %1$s (%2$s) wants to access this site as you (%3$s).', 'orchestra-ai-by-homem-maquina'),
                     '<strong>'.esc_html($request['name']).'</strong>', '<strong>'.esc_html($request['email']).'</strong>', '<strong>'.esc_html($user->user_login).'</strong>'
                 ), ['strong' => []]);
             ?></p>
-            <p><?php /* translators: %s: level name */ echo esc_html(sprintf(__('Requested level: %s.', 'orchestra-ai'), orchestra_ai_level_label($request['level']))); ?></p>
+            <p><?php /* translators: %s: level name */ echo esc_html(sprintf(__('Requested level: %s.', 'orchestra-ai-by-homem-maquina'), orchestra_ai_level_label($request['level']))); ?></p>
             <p class="orq-small"><?php
                 /* translators: 1: site domain, 2: date and time */
-                echo esc_html(sprintf(__('Request for %1$s, valid until %2$s. Did not start this yourself? Decline.', 'orchestra-ai'), $request['host'], wp_date(get_option('time_format'), $request['expires'])));
+                echo esc_html(sprintf(__('Request for %1$s, valid until %2$s. Did not start this yourself? Decline.', 'orchestra-ai-by-homem-maquina'), $request['host'], wp_date(get_option('time_format'), $request['expires'])));
             ?></p>
 
             <?php if ($others) { ?>
                 <div class="orq-notice is-warn" role="status"><?php
                     /* translators: %s: comma separated emails */
-                    echo esc_html(sprintf(__('Your WordPress user is already connected to other Orchestra AI accounts (%s). We recommend one WordPress user per person, so the site shows who did what.', 'orchestra-ai'), implode(', ', $others)));
+                    echo esc_html(sprintf(__('Your WordPress user is already connected to other Orchestra AI accounts (%s). We recommend one WordPress user per person, so the site shows who did what.', 'orchestra-ai-by-homem-maquina'), implode(', ', $others)));
                 ?></div>
             <?php } ?>
             <?php if (! $available) { ?>
-                <div class="orq-notice is-bad" role="alert"><?php esc_html_e('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai'); ?></div>
+                <div class="orq-notice is-bad" role="alert"><?php esc_html_e('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-by-homem-maquina'); ?></div>
             <?php } ?>
 
             <form method="post" action="<?php echo esc_url($action); ?>" class="orq-consent-form">
                 <?php wp_nonce_field('orchestra_ai_consent_'.$id); ?>
                 <?php if ($available) { ?>
                     <fieldset>
-                        <legend><?php esc_html_e('What the AI may do on this site at most', 'orchestra-ai'); ?></legend>
+                        <legend><?php esc_html_e('What the AI may do on this site at most', 'orchestra-ai-by-homem-maquina'); ?></legend>
                         <?php foreach (ORCHESTRA_AI_CEILINGS as $option) {
                             if (orchestra_ai_ceiling_rank($option) > orchestra_ai_ceiling_rank($request['max'])) {
                                 continue;
                             } ?>
                             <label class="orq-choice"><input type="radio" name="ceiling" value="<?php echo esc_attr($option); ?>" <?php checked($option, $request['max']); ?> /> <span><?php echo esc_html(orchestra_ai_ceiling_label($option)); ?></span></label>
                         <?php } ?>
-                        <p class="orq-small"><?php esc_html_e('This limit is enforced by WordPress itself. Only a site administrator can change it later, on this screen.', 'orchestra-ai'); ?></p>
+                        <p class="orq-small"><?php esc_html_e('This limit is enforced by WordPress itself. Only a site administrator can change it later, on this screen.', 'orchestra-ai-by-homem-maquina'); ?></p>
                     </fieldset>
                 <?php } ?>
                 <div class="orq-actions">
-                    <?php if ($available) { ?><button type="submit" name="orchestra_ai_do" value="approve" class="orq-btn is-primary"><?php esc_html_e('Approve', 'orchestra-ai'); ?></button><?php } ?>
-                    <button type="submit" name="orchestra_ai_do" value="reject" class="orq-btn"><?php esc_html_e('Decline', 'orchestra-ai'); ?></button>
+                    <?php if ($available) { ?><button type="submit" name="orchestra_ai_do" value="approve" class="orq-btn is-primary"><?php esc_html_e('Approve', 'orchestra-ai-by-homem-maquina'); ?></button><?php } ?>
+                    <button type="submit" name="orchestra_ai_do" value="reject" class="orq-btn"><?php esc_html_e('Decline', 'orchestra-ai-by-homem-maquina'); ?></button>
                 </div>
             </form>
         <?php } ?>

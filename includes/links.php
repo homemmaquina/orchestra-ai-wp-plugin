@@ -25,11 +25,11 @@ function orchestra_ai_ceiling_label(string $ceiling): string
 {
     switch ($ceiling) {
         case 'publish':
-            return __('Read, create, edit and publish', 'orchestra-ai');
+            return __('Read, create, edit and publish', 'orchestra-ai-by-homem-maquina');
         case 'draft':
-            return __('Read and create drafts', 'orchestra-ai');
+            return __('Read and create drafts', 'orchestra-ai-by-homem-maquina');
         default:
-            return __('Read only', 'orchestra-ai');
+            return __('Read only', 'orchestra-ai-by-homem-maquina');
     }
 }
 
@@ -155,7 +155,7 @@ add_filter('rest_pre_dispatch', function ($result, $server, $request) {
     }
     // Teto "só ler": nenhuma escrita pela API, nem em rota de outro plugin que não confira permissão.
     if ($result === null && orchestra_ai_current_ceiling(get_current_user_id()) === 'read' && orchestra_ai_is_write_request()) {
-        return new WP_Error('orchestra_ai_read_only', __('This site allows this Orchestra AI connection to read only.', 'orchestra-ai'), ['status' => 403]);
+        return new WP_Error('orchestra_ai_read_only', __('This site allows this Orchestra AI connection to read only.', 'orchestra-ai-by-homem-maquina'), ['status' => 403]);
     }
 
     return $result;

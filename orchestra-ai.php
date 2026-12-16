@@ -10,7 +10,7 @@
  * Author URI:        https://www.homemmaquina.com.br
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       orchestra-ai
+ * Text Domain:       orchestra-ai-by-homem-maquina
  * Domain Path:       /languages
  */
 
@@ -189,7 +189,7 @@ function orchestra_ai_rendered(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-by-homem-maquina'), ['status' => 404]);
     }
     $html = '';
     if (defined('ELEMENTOR_VERSION') && class_exists('\Elementor\Plugin') && get_post_meta($post->ID, '_elementor_edit_mode', true) === 'builder') {
@@ -230,7 +230,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai'), ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-by-homem-maquina'), ['status' => 404]);
     }
     $builder = 'classic';
     $tree = [];
@@ -287,7 +287,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
     return [
         'id' => $post->ID, 'builder' => $builder, 'template' => get_page_template_slug($post) ?: 'default',
         'parent' => (int) $post->post_parent, 'structure' => $tree,
-        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai') : null,
+        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai-by-homem-maquina') : null,
     ];
 }
 
@@ -296,7 +296,7 @@ function orchestra_ai_search(WP_REST_Request $request): array
 {
     $term = (string) $request['term'];
     if (strlen($term) < 3) {
-        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai')];
+        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai-by-homem-maquina')];
     }
     // Busca do próprio WordPress (título, resumo e conteúdo), sem SQL direto.
     $rows = get_posts([
