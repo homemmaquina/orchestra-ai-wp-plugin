@@ -5,7 +5,8 @@
  * Cada senha de aplicativo criada pela tela de autorização ganha metadados numa opção do site, pela uuid da senha:
  * conta do Orchestra (nome e e-mail), pedido, usuário do WordPress, teto e data. O teto vale aqui, no WordPress,
  * sem depender do Orchestra: numa chamada feita com essa senha, o usuário perde as permissões acima do teto.
- * Senhas antigas, sem metadados, seguem como antes (as permissões do próprio usuário).
+ * Cada conexão tem a sua opção. Senha da tela de autorização sem metadados cai no teto mais restrito;
+ * o código de conexão antigo (até a 0.3), sem metadados, vale como "publicar". Nenhuma administra o site.
  */
 
 defined('ABSPATH') || exit;
@@ -25,15 +26,15 @@ function orchestra_ai_ceiling_label(string $ceiling): string
 {
     switch ($ceiling) {
         case 'publish':
-            return __('Read, create, edit and publish', 'orchestra-ai-by-homem-maquina');
+            return __('Read, create, edit and publish', 'orchestra-ai-site-connector');
         case 'draft':
-            return __('Read and create drafts', 'orchestra-ai-by-homem-maquina');
+            return __('Read and create drafts', 'orchestra-ai-site-connector');
         default:
-            return __('Read only', 'orchestra-ai-by-homem-maquina');
+            return __('Read only', 'orchestra-ai-site-connector');
     }
 }
 
-/** Permissões de administração do site: nunca liberadas abaixo do teto "publicar". */
+/** Permissões de administração do site: nunca liberadas a uma conexão deste plugin, em nenhum teto. */
 const ORCHESTRA_AI_ADMIN_CAPS = [
     'manage_options', 'edit_theme_options', 'customize', 'switch_themes', 'install_themes', 'update_themes', 'delete_themes', 'edit_themes',
     'install_plugins', 'activate_plugins', 'update_plugins', 'delete_plugins', 'edit_plugins', 'resume_plugins', 'resume_themes',
@@ -54,8 +55,25 @@ function orchestra_ai_ceiling_for_level(string $level): string
     return ['read' => 'read', 'draft' => 'draft', 'approve' => 'publish', 'publish' => 'publish'][$level] ?? 'read';
 }
 
-/** @return array<string, array> metadados por uuid da senha de aplicativo */
-function orchestra_ai_links(): array
+/** Nome das senhas criadas pela tela de autorização: "Orchestra AI · Nome da conta". Essas sempre têm metadados. */
+const ORCHESTRA_AI_CONSENT_PREFIX = 'Orchestra AI · ';
+
+/** Nome das senhas criadas pelo código de conexão. */
+const ORCHESTRA_AI_LEGACY_NAME = 'Orchestra AI';
+
+/**
+ * Cada conexão fica na sua própria opção (orchestra_ai_link_<uuid>). Assim, duas gravações ao mesmo tempo
+ * nunca apagam os metadados uma da outra, como podia acontecer quando todas ficavam em uma lista só.
+ */
+function orchestra_ai_link_key(string $uuid): string
+{
+    $uuid = strtolower((string) preg_replace('/[^A-Za-z0-9-]/', '', $uuid));
+
+    return $uuid === '' ? '' : 'orchestra_ai_link_'.$uuid;
+}
+
+/** Lista antiga (até a 0.4.0), só para leitura enquanto a migração não rodou. */
+function orchestra_ai_legacy_links(): array
 {
     $links = get_option(ORCHESTRA_AI_LINKS_OPTION, []);
 
@@ -64,26 +82,58 @@ function orchestra_ai_links(): array
 
 function orchestra_ai_link(string $uuid): ?array
 {
-    $links = orchestra_ai_links();
+    $key = orchestra_ai_link_key($uuid);
+    if ($key === '') {
+        return null;
+    }
+    $link = get_option($key, null);
+    if (is_array($link)) {
+        return $link;
+    }
+    $legacy = orchestra_ai_legacy_links();
 
-    return $uuid !== '' && isset($links[$uuid]) && is_array($links[$uuid]) ? $links[$uuid] : null;
+    return isset($legacy[$uuid]) && is_array($legacy[$uuid]) ? $legacy[$uuid] : null;
 }
 
-function orchestra_ai_save_link(string $uuid, array $link): void
+function orchestra_ai_save_link(string $uuid, array $link): bool
 {
-    $links = orchestra_ai_links();
-    $links[$uuid] = $link;
-    update_option(ORCHESTRA_AI_LINKS_OPTION, $links, false);
+    $key = orchestra_ai_link_key($uuid);
+    if ($key === '') {
+        return false;
+    }
+    update_option($key, $link, false);
+    $saved = get_option($key, null);
+
+    return is_array($saved) && ($saved['ceiling'] ?? null) === ($link['ceiling'] ?? null);
 }
 
 function orchestra_ai_forget_link(string $uuid): void
 {
-    $links = orchestra_ai_links();
-    if (isset($links[$uuid])) {
-        unset($links[$uuid]);
-        update_option(ORCHESTRA_AI_LINKS_OPTION, $links, false);
+    $key = orchestra_ai_link_key($uuid);
+    if ($key !== '') {
+        delete_option($key);
+    }
+    $legacy = orchestra_ai_legacy_links();
+    if (isset($legacy[$uuid])) {
+        unset($legacy[$uuid]);
+        update_option(ORCHESTRA_AI_LINKS_OPTION, $legacy, false);
     }
 }
+
+// Migração da lista antiga: cada conexão vai para a sua opção (sem sobrescrever a que já existe) e a lista sai.
+add_action('plugins_loaded', function () {
+    $legacy = get_option(ORCHESTRA_AI_LINKS_OPTION, null);
+    if (! is_array($legacy)) {
+        return;
+    }
+    foreach ($legacy as $uuid => $link) {
+        $key = orchestra_ai_link_key((string) $uuid);
+        if ($key !== '' && is_array($link)) {
+            add_option($key, $link, '', false);
+        }
+    }
+    delete_option(ORCHESTRA_AI_LINKS_OPTION);
+});
 
 // Senha apagada em qualquer lugar (inclusive no perfil do usuário): os metadados saem junto.
 add_action('wp_delete_application_password', function ($userId, $item) {
@@ -96,6 +146,7 @@ add_action('wp_delete_application_password', function ($userId, $item) {
 add_action('application_password_did_authenticate', function ($user, $item) {
     $GLOBALS['orchestra_ai_auth'] = [
         'uuid' => is_array($item) ? (string) ($item['uuid'] ?? '') : '',
+        'name' => is_array($item) ? (string) ($item['name'] ?? '') : '',
         'user' => $user instanceof WP_User ? (int) $user->ID : 0,
     ];
 }, 10, 2);
@@ -108,10 +159,21 @@ function orchestra_ai_current_ceiling(int $userId): ?string
         return null;
     }
     $link = orchestra_ai_link($auth['uuid']);
-    if (! $link || (int) ($link['user_id'] ?? 0) !== $userId) {
-        return null;
+    if (! $link) {
+        $name = (string) ($auth['name'] ?? '');
+        // Senha da tela de autorização sem metadados (não deveria acontecer): o mais restrito, nunca "sem teto".
+        if (strpos($name, ORCHESTRA_AI_CONSENT_PREFIX) === 0) {
+            return 'read';
+        }
+
+        // Código de conexão antigo (até a 0.3), sem metadados: segue com conteúdo, mas sem administrar o site.
+        // Qualquer outra senha de aplicativo não é deste plugin e não é tocada.
+        return $name === ORCHESTRA_AI_LEGACY_NAME ? 'publish' : null;
     }
-    $ceiling = (string) ($link['ceiling'] ?? 'publish');
+    if ((int) ($link['user_id'] ?? 0) !== $userId) {
+        return 'read'; // metadados de outro usuário: o mais restrito
+    }
+    $ceiling = (string) ($link['ceiling'] ?? 'read');
 
     return orchestra_ai_is_ceiling($ceiling) ? $ceiling : 'read'; // valor desconhecido: o mais restrito
 }
@@ -132,14 +194,19 @@ function orchestra_ai_is_write_request(): bool
     return (bool) $GLOBALS['orchestra_ai_write'];
 }
 
-/** A permissão passa do teto? Leitura nunca é tirada: o teto corta o que muda o site. */
+/**
+ * A permissão passa do teto? Leitura nunca é tirada: o teto corta o que muda o site.
+ * Administração do site (plugins, temas, usuários, configurações, arquivos, senhas de aplicativo) fica fora de
+ * qualquer conexão criada por este plugin, em todos os tetos. No teto "publicar" só o HTML sem filtro continua,
+ * porque faz parte de publicar conteúdo (incorporações, por exemplo) e segue a permissão do próprio usuário.
+ */
 function orchestra_ai_cap_blocked(string $cap, string $ceiling): bool
 {
+    if (in_array($cap, ORCHESTRA_AI_ADMIN_CAPS, true)) {
+        return ! ($ceiling === 'publish' && $cap === 'unfiltered_html');
+    }
     if ($ceiling === 'publish') {
         return false;
-    }
-    if (in_array($cap, ORCHESTRA_AI_ADMIN_CAPS, true)) {
-        return true;
     }
     if ($ceiling === 'read') {
         return (bool) preg_match('/^(edit|publish|delete|upload|moderate|manage|create|assign)_/', $cap);
@@ -155,7 +222,7 @@ add_filter('rest_pre_dispatch', function ($result, $server, $request) {
     }
     // Teto "só ler": nenhuma escrita pela API, nem em rota de outro plugin que não confira permissão.
     if ($result === null && orchestra_ai_current_ceiling(get_current_user_id()) === 'read' && orchestra_ai_is_write_request()) {
-        return new WP_Error('orchestra_ai_read_only', __('This site allows this Orchestra AI connection to read only.', 'orchestra-ai-by-homem-maquina'), ['status' => 403]);
+        return new WP_Error('orchestra_ai_read_only', __('This site allows this Orchestra AI connection to read only.', 'orchestra-ai-site-connector'), ['status' => 403]);
     }
 
     return $result;
@@ -167,7 +234,7 @@ add_filter('user_has_cap', function ($allcaps, $caps, $args, $user) {
         return $allcaps;
     }
     $ceiling = orchestra_ai_current_ceiling((int) $user->ID);
-    if ($ceiling === null || $ceiling === 'publish' || ! orchestra_ai_is_write_request()) {
+    if ($ceiling === null || ! orchestra_ai_is_write_request()) {
         return $allcaps;
     }
     foreach ($allcaps as $cap => $granted) {
@@ -182,7 +249,7 @@ add_filter('user_has_cap', function ($allcaps, $caps, $args, $user) {
 // Superadministrador de rede passa por cima de user_has_cap; "do_not_allow" vale até para ele.
 add_filter('map_meta_cap', function ($caps, $cap, $userId) {
     $ceiling = orchestra_ai_current_ceiling((int) $userId);
-    if ($ceiling === null || $ceiling === 'publish' || ! orchestra_ai_is_write_request() || ! is_array($caps)) {
+    if ($ceiling === null || ! orchestra_ai_is_write_request() || ! is_array($caps)) {
         return $caps;
     }
     if (orchestra_ai_cap_blocked((string) $cap, $ceiling)) {

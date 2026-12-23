@@ -1,17 +1,16 @@
 <?php
 /**
- * Plugin Name:       Orchestra AI by Homem Máquina
+ * Plugin Name:       Orchestra AI Site Connector
  * Plugin URI:        https://askorchestra.com
  * Description:       Connects your site to Orchestra AI. You approve each account in the dashboard, set a limit for what the AI may do and revoke access at any time.
- * Version:           0.4.0
+ * Version:           0.5.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Homem Máquina
  * Author URI:        https://www.homemmaquina.com.br
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       orchestra-ai-by-homem-maquina
- * Domain Path:       /languages
+ * Text Domain:       orchestra-ai-site-connector
  */
 
 /*
@@ -22,7 +21,7 @@
 
 defined('ABSPATH') || exit;
 
-define('ORCHESTRA_AI_VERSION', '0.4.0');
+define('ORCHESTRA_AI_VERSION', '0.5.0');
 define('ORCHESTRA_AI_FILE', __FILE__);
 // Endereço do Orchestra AI: pedidos de autorização (leitura, conclusão, recusa) e a volta do navegador.
 // Pode ser trocado no wp-config.php (ex.: ambiente de testes do Orchestra); o padrão é a produção.
@@ -189,7 +188,7 @@ function orchestra_ai_rendered(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-by-homem-maquina'), ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-site-connector'), ['status' => 404]);
     }
     $html = '';
     if (defined('ELEMENTOR_VERSION') && class_exists('\Elementor\Plugin') && get_post_meta($post->ID, '_elementor_edit_mode', true) === 'builder') {
@@ -230,7 +229,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
     if (! $post) {
-        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-by-homem-maquina'), ['status' => 404]);
+        return new WP_Error('orchestra_not_found', __('Item not found.', 'orchestra-ai-site-connector'), ['status' => 404]);
     }
     $builder = 'classic';
     $tree = [];
@@ -287,7 +286,7 @@ function orchestra_ai_structure(WP_REST_Request $request)
     return [
         'id' => $post->ID, 'builder' => $builder, 'template' => get_page_template_slug($post) ?: 'default',
         'parent' => (int) $post->post_parent, 'structure' => $tree,
-        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai-by-homem-maquina') : null,
+        'note' => in_array($builder, ['elementor', 'divi', 'wpbakery'], true) ? __('This page content is stored by the page builder. Editing the content field through the standard API does not change what the site shows.', 'orchestra-ai-site-connector') : null,
     ];
 }
 
@@ -296,7 +295,7 @@ function orchestra_ai_search(WP_REST_Request $request): array
 {
     $term = (string) $request['term'];
     if (strlen($term) < 3) {
-        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai-by-homem-maquina')];
+        return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai-site-connector')];
     }
     // Busca do próprio WordPress (título, resumo e conteúdo), sem SQL direto.
     $rows = get_posts([
