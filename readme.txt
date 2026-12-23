@@ -1,10 +1,10 @@
-=== Orchestra AI by Homem Máquina ===
+=== Orchestra AI Site Connector ===
 Contributors: homemmaquina
 Tags: ai, assistant, application passwords, elementor, rest api
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,7 +15,7 @@ Connect your site to Orchestra AI: approve each account in the dashboard, cap wh
 Orchestra AI connects your AI assistant (Claude, ChatGPT and others) to your WordPress site. This plugin makes that connection identified and limited:
 
 * **Authorize on the site.** In Orchestra AI you enter your site address. You are sent to this plugin's screen in your dashboard, where you see which Orchestra AI account is asking (name and email) and which WordPress user it will act as. You approve or decline.
-* **A limit enforced by WordPress.** On approval you choose the most the AI may do: read only, read and create drafts, or read, create, edit and publish. The limit is applied by WordPress itself on every call made with that connection, whatever Orchestra AI asks for.
+* **A limit enforced by WordPress.** On approval you choose the most the AI may do: read only, read and create drafts, or read, create, edit and publish. The limit is applied by WordPress itself on every call made with that connection, whatever Orchestra AI asks for. No limit lets the connection administer the site: plugins, themes, users, settings, files and application passwords stay out of reach, even when the approving user is an administrator.
 * **One list for the whole site.** Site administrators see every Orchestra AI connection on the site, across all users: which Orchestra AI account, which WordPress user, the limit, when it was created and last used, and the last IP. They can lower a limit or revoke a connection. Other users see and revoke only their own.
 
 With the plugin the assistant can also see:
@@ -64,9 +64,15 @@ Open the Orchestra AI menu in your dashboard and click Revoke next to the connec
 
 = Does the plugin store my password? =
 
-No. WordPress stores only a hash of the application password, as it does for any application password. The plugin keeps the connection details (Orchestra AI account name and email, WordPress user, limit and date) in one site option.
+No. WordPress stores only a hash of the application password, as it does for any application password. The plugin keeps the connection details (Orchestra AI account name and email, WordPress user, limit and date) in one site option per connection.
 
 == Changelog ==
+
+= 0.5.0 =
+* Changed: the plugin is now named Orchestra AI Site Connector.
+* Changed: connections created by this plugin never administer the site. Installing or changing plugins and themes, managing users, changing settings, editing files and managing application passwords are refused at every limit, including for administrators.
+* Security: each connection keeps its limit in its own record, so two changes at the same time can no longer drop a connection's limit. A connection whose limit is missing is treated as read only.
+* Changed: translations are now delivered by translate.wordpress.org; the bundled translation files were removed.
 
 = 0.4.0 =
 * New: authorize Orchestra AI from your dashboard. The screen shows which Orchestra AI account is asking and which WordPress user it will act as, and lets you lower the level before approving.
