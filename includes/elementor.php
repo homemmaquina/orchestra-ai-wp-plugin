@@ -1,14 +1,14 @@
 <?php
 /**
- * Páginas feitas no Elementor: ler os textos de cada elemento e gravar alterações.
+ * Elementor pages: read the texts of each element and save changes.
  *
- * Tudo passa pela API de documentos do próprio Elementor, que confere a permissão do usuário,
- * guarda uma revisão e refaz o CSS da página. O plugin não escreve direto no banco.
+ * Everything goes through Elementor's own document API, which checks the user's permission
+ * and keeps a revision. The plugin does not write to the database directly.
  */
 
 defined('ABSPATH') || exit;
 
-/** Documento do Elementor de um item, ou erro explicando por que não dá. */
+/** Elementor document of an item, or an error explaining why it is not available. */
 function orchestra_ai_elementor_document(int $postId)
 {
     if (! get_post($postId)) {
@@ -25,7 +25,7 @@ function orchestra_ai_elementor_document(int $postId)
     return $document;
 }
 
-/** Chaves de configuração que são texto de conteúdo mesmo quando curtas. */
+/** Setting keys that are content text even when short. */
 function orchestra_ai_elementor_text_keys(): array
 {
     return ['title', 'editor', 'text', 'description', 'title_text', 'description_text', 'button_text', 'html', 'caption', 'alt', 'heading', 'sub_heading', 'subtitle',
@@ -33,7 +33,7 @@ function orchestra_ai_elementor_text_keys(): array
         'blockquote_content', 'author_name', 'ribbon_title', 'price', 'period', 'footer_additional_info', 'item_text', 'label', 'placeholder', 'before_text', 'highlighted_text', 'rotating_text', 'after_text', 'ending_number', 'starting_number'];
 }
 
-/** Campos de texto de um conjunto de configurações, com a chave em notação de ponto (ex.: link.url, tabs.0.tab_title). */
+/** Text fields of a settings array, with dot-notation keys (for example link.url, tabs.0.tab_title). */
 function orchestra_ai_elementor_fields(array $settings, string $prefix = '', int $depth = 0): array
 {
     $textKeys = orchestra_ai_elementor_text_keys();
@@ -41,7 +41,7 @@ function orchestra_ai_elementor_fields(array $settings, string $prefix = '', int
     foreach ($settings as $key => $value) {
         $key = (string) $key;
         if ($key !== '' && $key[0] === '_' && $depth === 0) {
-            continue; // configurações internas e avançadas (_margin, _css_classes…)
+            continue; // internal and advanced settings
         }
         if (is_string($value)) {
             $isText = in_array($key, $textKeys, true) || (strlen($value) > 12 && (strpos($value, ' ') !== false || strpos($value, '<') !== false));
@@ -50,12 +50,12 @@ function orchestra_ai_elementor_fields(array $settings, string $prefix = '', int
             }
         } elseif (is_array($value) && $depth < 2) {
             if (isset($value['url']) && is_string($value['url']) && $value['url'] !== '') {
-                $out[$prefix.$key.'.url'] = $value['url']; // link ou imagem
+                $out[$prefix.$key.'.url'] = $value['url']; // link or image
                 if (isset($value['alt']) && is_string($value['alt']) && $value['alt'] !== '') {
                     $out[$prefix.$key.'.alt'] = $value['alt'];
                 }
             } elseif ($value !== [] && array_keys($value) === range(0, count($value) - 1) && is_array($value[0])) {
-                foreach ($value as $index => $item) { // lista repetida: abas, itens de lista, slides
+                foreach ($value as $index => $item) { // repeater: tabs, list items, slides
                     $out += orchestra_ai_elementor_fields((array) $item, $prefix.$key.'.'.$index.'.', $depth + 1);
                 }
             }
@@ -65,7 +65,7 @@ function orchestra_ai_elementor_fields(array $settings, string $prefix = '', int
     return $out;
 }
 
-/** Percorre a árvore e devolve só o que tem texto, com o caminho de cada elemento (ex.: 2.1.3 = seção 2, coluna 1, item 3). */
+/** Walks the tree and returns only what has text, with the path of each element. */
 function orchestra_ai_elementor_items(array $elements, string $trail = ''): array
 {
     $out = [];
@@ -86,7 +86,7 @@ function orchestra_ai_elementor_items(array $elements, string $trail = ''): arra
     return $out;
 }
 
-/** GET /elementor/{id}: estado do item e os textos de cada elemento. Com raw=1, a árvore inteira do Elementor. */
+/** GET /elementor/{id}: item status and the texts of each element. With raw=1, the full Elementor tree. */
 function orchestra_ai_elementor_read(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
@@ -115,7 +115,7 @@ function orchestra_ai_elementor_read(WP_REST_Request $request)
     ];
 }
 
-/** Troca os IDs de todos os elementos, como o Elementor faz ao duplicar. */
+/** Gives every element a new ID, as Elementor does when duplicating. */
 function orchestra_ai_elementor_new_ids(array $elements): array
 {
     foreach ($elements as &$element) {
@@ -131,7 +131,7 @@ function orchestra_ai_elementor_new_ids(array $elements): array
     return $elements;
 }
 
-/** Aplica uma alteração em um campo de texto que já existe. Devolve true se achou o elemento e o campo. */
+/** Applies a change to an existing text field. Returns true when the element and the field were found. */
 function orchestra_ai_elementor_apply(array &$elements, string $id, array $keys, string $value): bool
 {
     foreach ($elements as &$element) {
@@ -150,13 +150,13 @@ function orchestra_ai_elementor_apply(array &$elements, string $id, array $keys,
                 }
                 $node = &$node[$key];
             }
-            // Só troca texto por texto: não cria campo novo nem muda a estrutura.
+            // Text for text only: no new fields and no structure changes.
             if (! is_array($node) || ! array_key_exists($last, $node) || ! is_string($node[$last])) {
                 return false;
             }
             $node[$last] = $value;
             if ($last === 'url' && array_key_exists('id', $node) && $keys && preg_match('/image/', (string) end($keys))) {
-                $node['id'] = ''; // imagem trocada por endereço: o ID antigo da biblioteca deixa de valer
+                $node['id'] = ''; // image replaced by URL: the old library ID no longer applies
             }
 
             return true;
@@ -170,11 +170,11 @@ function orchestra_ai_elementor_apply(array &$elements, string $id, array $keys,
 }
 
 /**
- * POST /elementor/{id}. Corpo, em qualquer combinação:
- *  - copy_from: ID de uma página Elementor de referência; copia layout e estilo para este item.
- *  - changes: [{id, key, value}] troca textos de elementos que já existem.
- *  - elements: árvore completa do Elementor, para quem sabe o que está fazendo.
- *  - restore_revision: ID de uma revisão deste item, para desfazer.
+ * POST /elementor/{id}. Body, in any combination:
+ *  - copy_from: ID of a reference Elementor page; copies layout and style to this item.
+ *  - changes: [{id, key, value}] replaces texts of existing elements.
+ *  - elements: full Elementor tree.
+ *  - restore_revision: ID of a revision of this item, to undo.
  */
 function orchestra_ai_elementor_write(WP_REST_Request $request)
 {
@@ -193,7 +193,7 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
         if (! $revision || (int) $revision->post_parent !== $postId) {
             return new WP_Error('orchestra_not_found', __('This revision does not belong to this item.', 'orchestra-ai-site-connector'), ['status' => 404]);
         }
-        wp_restore_post_revision($revision->ID); // o Elementor devolve junto os dados do construtor
+        wp_restore_post_revision($revision->ID); // Elementor restores the builder data with it
 
         return ['id' => $postId, 'restored_revision' => $revision->ID, 'status' => get_post_status($postId), 'link' => get_permalink($postId)];
     }
@@ -245,7 +245,7 @@ function orchestra_ai_elementor_write(WP_REST_Request $request)
         $id = isset($change['id']) ? (string) $change['id'] : '';
         $key = isset($change['key']) ? (string) $change['key'] : '';
         if ($id === '' || $key === '' || ! isset($change['value']) || ! is_scalar($change['value']) || ! preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/', $key)) {
-            $missed[] = ['id' => $id, 'key' => $key, 'reason' => 'formato inválido'];
+            $missed[] = ['id' => $id, 'key' => $key, 'reason' => 'invalid format'];
             continue;
         }
         $value = (string) $change['value'];

@@ -1,12 +1,9 @@
 <?php
 /**
- * Tela do Orchestra AI no painel do WordPress.
+ * Orchestra AI screen in the WordPress dashboard.
  *
- * - Autorização pelo site: o Orchestra manda a pessoa para cá com um pedido; a tela mostra quem pede, deixa baixar o
- *   nível (teto) e, se a pessoa aprovar, cria a senha de aplicativo e entrega ao Orchestra pelo corpo de uma chamada
- *   servidor a servidor. A senha nunca vai para a URL nem para o navegador.
- * - Lista de conexões: quem administra o site (manage_options) vê e revoga todas; os outros, só as suas.
- * - Código de conexão: o caminho antigo continua, em "Outra forma de conectar". Aparece uma vez e não é guardado.
+ * - Authorization: the user reviews the request, chooses the limit and approves or declines.
+ * - Connection list: site administrators see and revoke all connections; other users, only their own.
  */
 
 defined('ABSPATH') || exit;
@@ -14,18 +11,16 @@ defined('ABSPATH') || exit;
 const ORCHESTRA_AI_PASSWORD_NAME = 'Orchestra AI';
 
 add_action('admin_menu', function () {
-    // Ícone do menu: o SVG do próprio plugin em data URI, como o WordPress pede para add_menu_page.
-    $icon = 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents(dirname(ORCHESTRA_AI_FILE).'/assets/icon.svg')); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- arquivo local do próprio plugin
+    // Menu icon: the plugin's own SVG as a data URI.
+    $icon = 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents(dirname(ORCHESTRA_AI_FILE).'/assets/icon.svg')); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- local plugin file, used as the menu icon
     $hook = add_menu_page('Orchestra AI', 'Orchestra AI', 'edit_pages', 'orchestra-ai', 'orchestra_ai_admin_page', $icon, 81);
-    // Ações que terminam em redirecionamento rodam antes de o painel começar a responder.
+    // Actions that end in a redirect run before the page output starts.
     add_action('load-'.$hook, 'orchestra_ai_admin_actions');
 });
 
 add_action('admin_enqueue_scripts', function ($hook) {
     if ($hook === 'toplevel_page_orchestra-ai') {
         wp_enqueue_style('orchestra-ai-admin', plugins_url('assets/admin.css', ORCHESTRA_AI_FILE), [], ORCHESTRA_AI_VERSION);
-        wp_enqueue_script('orchestra-ai-admin', plugins_url('assets/admin.js', ORCHESTRA_AI_FILE), [], ORCHESTRA_AI_VERSION, true);
-        wp_localize_script('orchestra-ai-admin', 'orchestraAi', ['copied' => __('Copied', 'orchestra-ai-site-connector')]);
     }
 });
 
@@ -35,14 +30,14 @@ add_filter('plugin_action_links_'.plugin_basename(ORCHESTRA_AI_FILE), function (
     return $links;
 });
 
-// A volta para o Orchestra AI depois de aprovar ou recusar passa por wp_safe_redirect: só este domínio é liberado.
+// The return to Orchestra AI goes through wp_safe_redirect: only this host is allowed.
 add_filter('allowed_redirect_hosts', function ($hosts) {
     $hosts[] = (string) wp_parse_url(ORCHESTRA_AI_APP, PHP_URL_HOST);
 
     return $hosts;
 });
 
-/** Senha de aplicativo criada por este plugin (nome "Orchestra AI", "Orchestra AI · Nome" ou com metadados). */
+/** Whether an application password was created by this plugin. */
 function orchestra_ai_is_ours(array $item): bool
 {
     $name = (string) ($item['name'] ?? '');
@@ -50,7 +45,7 @@ function orchestra_ai_is_ours(array $item): bool
     return $name === ORCHESTRA_AI_PASSWORD_NAME || strpos($name, ORCHESTRA_AI_CONSENT_PREFIX) === 0 || orchestra_ai_link((string) ($item['uuid'] ?? '')) !== null;
 }
 
-/** Conexões do Orchestra de um usuário, cada uma com o id do usuário. */
+/** Orchestra AI connections of one user. */
 function orchestra_ai_connections(int $userId): array
 {
     if (! class_exists('WP_Application_Passwords') || $userId <= 0) {
@@ -61,10 +56,10 @@ function orchestra_ai_connections(int $userId): array
     return array_values(array_map(fn ($item) => $item + ['user_id' => $userId], $items));
 }
 
-/** Todas as conexões do Orchestra neste site, de todos os usuários. Só para quem administra o site. */
+/** All Orchestra AI connections on this site. Site administrators only. */
 function orchestra_ai_all_connections(): array
 {
-    $ids = get_users(['meta_key' => '_application_passwords', 'meta_compare' => 'EXISTS', 'number' => 500, 'fields' => 'ID']); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- tela de administração, lista curta
+    $ids = get_users(['meta_key' => '_application_passwords', 'meta_compare' => 'EXISTS', 'number' => 500, 'fields' => 'ID']); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- admin screen, short list
     $all = [];
     foreach ($ids as $id) {
         $all = array_merge($all, orchestra_ai_connections((int) $id));
@@ -74,7 +69,7 @@ function orchestra_ai_all_connections(): array
     return $all;
 }
 
-/** Aviso para a próxima tela (depois de um redirecionamento), guardado por usuário e por pouco tempo. */
+/** Notice for the next screen after a redirect, kept per user for a short time. */
 function orchestra_ai_flash(string $type, string $text): void
 {
     set_transient('orchestra_ai_notice_'.get_current_user_id(), ['type' => $type, 'text' => $text], 120);
@@ -86,16 +81,16 @@ function orchestra_ai_back(): void
     exit;
 }
 
-/** Identificador do pedido de autorização vindo do Orchestra (só letras e números). */
+/** Authorization request identifier (letters and numbers only). */
 function orchestra_ai_request_id(): ?string
 {
-    $id = isset($_REQUEST['orchestra_request']) ? sanitize_text_field(wp_unslash($_REQUEST['orchestra_request'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- o identificador só é lido; toda ação confere o nonce
+    $id = isset($_REQUEST['orchestra_request']) ? sanitize_text_field(wp_unslash($_REQUEST['orchestra_request'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the identifier is only read; every action checks its nonce
 
     return preg_match('/^[A-Za-z0-9]{40,64}$/', $id) ? $id : null;
 }
 
 /**
- * Chamada ao Orchestra AI, servidor a servidor. Dados vão no corpo, em JSON; a URL leva só o identificador do pedido.
+ * Server-to-server call to Orchestra AI. Data goes in the JSON body; the URL carries only the request identifier.
  *
  * @return array{status:int, data:array}|WP_Error
  */
@@ -119,7 +114,7 @@ function orchestra_ai_app_call(string $path, ?array $body = null)
 }
 
 /**
- * Lê o pedido no Orchestra e confere aqui: domínio igual ao deste site, aberto e no prazo.
+ * Reads the request and validates it here: same site, still open and not expired.
  *
  * @return array{name:string, email:string, level:string, max:string, host:string, expires:int}|WP_Error
  */
@@ -166,7 +161,7 @@ function orchestra_ai_fetch_request(string $id)
     return ['name' => $name, 'email' => $email, 'level' => $level, 'max' => orchestra_ai_ceiling_for_level($level), 'host' => $host, 'expires' => $expires];
 }
 
-/** Nome do nível pedido no Orchestra. */
+/** Label of the requested level. */
 function orchestra_ai_level_label(string $level): string
 {
     switch ($level) {
@@ -181,7 +176,7 @@ function orchestra_ai_level_label(string $level): string
     }
 }
 
-/** Contas do Orchestra (e-mails) já ligadas a este usuário do WordPress, fora a do pedido. */
+/** Other Orchestra AI accounts already connected to this WordPress user. */
 function orchestra_ai_other_accounts(int $userId, string $email): array
 {
     $emails = [];
@@ -206,16 +201,32 @@ function orchestra_ai_admin_actions(): void
     if (! orchestra_ai_is_post() || ! current_user_can('edit_pages')) {
         return;
     }
-    $do = isset($_POST['orchestra_ai_do']) ? sanitize_key(wp_unslash($_POST['orchestra_ai_do'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- cada ação confere o seu nonce logo abaixo
+    $do = isset($_POST['orchestra_ai_do']) ? sanitize_key(wp_unslash($_POST['orchestra_ai_do'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- each action checks its own nonce below
     if ($do === 'approve' || $do === 'reject') {
         orchestra_ai_consent_action($do);
     } elseif ($do === 'revoke' || $do === 'ceiling') {
         orchestra_ai_manage_action($do);
     }
-    // "generate" fica na própria tela: o código aparece uma vez, naquela resposta.
 }
 
-/** Aprovar ou recusar um pedido. Confere o nonce, relê o pedido no Orchestra e só então age. */
+/**
+ * Whether the user may create an application password for themselves, including the WordPress
+ * create_app_password capability, so a site policy that denies it is respected.
+ */
+function orchestra_ai_can_create_password(WP_User $user): bool
+{
+    return class_exists('WP_Application_Passwords')
+        && wp_is_application_passwords_available_for_user($user)
+        && (int) $user->ID === get_current_user_id()
+        && current_user_can('create_app_password', $user->ID);
+}
+
+function orchestra_ai_password_unavailable_message(): string
+{
+    return __('Application passwords are turned off on this site or your user is not allowed to create one. They require HTTPS and may have been disabled by a security plugin or by a site policy.', 'orchestra-ai-site-connector');
+}
+
+/** Approve or decline a request. Checks the nonce, reads the request again and only then acts. */
 function orchestra_ai_consent_action(string $do): void
 {
     $id = orchestra_ai_request_id();
@@ -237,8 +248,8 @@ function orchestra_ai_consent_action(string $do): void
         orchestra_ai_back();
     }
     $user = wp_get_current_user();
-    if (! class_exists('WP_Application_Passwords') || ! wp_is_application_passwords_available_for_user($user)) {
-        orchestra_ai_flash('bad', __('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-site-connector'));
+    if (! orchestra_ai_can_create_password($user)) {
+        orchestra_ai_flash('bad', orchestra_ai_password_unavailable_message());
         orchestra_ai_back();
     }
     $ceiling = isset($_POST['ceiling']) ? sanitize_key(wp_unslash($_POST['ceiling'])) : '';
@@ -246,7 +257,7 @@ function orchestra_ai_consent_action(string $do): void
         $ceiling = 'read';
     }
     if (orchestra_ai_ceiling_rank($ceiling) > orchestra_ai_ceiling_rank($request['max'])) {
-        $ceiling = $request['max']; // nunca acima do que a conta pediu
+        $ceiling = $request['max']; // never above what the account asked for
     }
 
     $label = function_exists('mb_substr') ? mb_substr($request['name'], 0, 60) : substr($request['name'], 0, 60);
@@ -260,7 +271,7 @@ function orchestra_ai_consent_action(string $do): void
         'name' => $request['name'], 'email' => $request['email'], 'request' => $id, 'user_id' => (int) $user->ID, 'ceiling' => $ceiling, 'created' => time(),
     ]);
     if (! $stored) {
-        // Sem o limite gravado, a senha não fica no site.
+        // Without the stored limit, the password is not kept.
         WP_Application_Passwords::delete_application_password($user->ID, (string) $item['uuid']);
         orchestra_ai_forget_link((string) $item['uuid']);
         orchestra_ai_flash('bad', __('Could not save the connection limit. Nothing was connected. Try again.', 'orchestra-ai-site-connector'));
@@ -272,7 +283,7 @@ function orchestra_ai_consent_action(string $do): void
         'ceiling' => $ceiling, 'plugin_version' => ORCHESTRA_AI_VERSION,
     ]);
     if (is_wp_error($sent) || $sent['status'] !== 200) {
-        // O Orchestra não recebeu: a senha não fica solta no site.
+        // Orchestra AI did not receive it: the password is not kept.
         WP_Application_Passwords::delete_application_password($user->ID, (string) $item['uuid']);
         orchestra_ai_forget_link((string) $item['uuid']);
         orchestra_ai_flash('bad', is_wp_error($sent) ? $sent->get_error_message() : __('Orchestra AI did not accept the authorization. Nothing was connected. Start again in Orchestra AI.', 'orchestra-ai-site-connector'));
@@ -283,7 +294,7 @@ function orchestra_ai_consent_action(string $do): void
     exit;
 }
 
-/** Revogar ou mudar o teto. Cada um revoga as suas; quem administra o site, qualquer uma. Só senhas do Orchestra. */
+/** Revoke or change a limit. Users revoke their own; site administrators, any. Only this plugin's connections. */
 function orchestra_ai_manage_action(string $do): void
 {
     check_admin_referer('orchestra_ai_manage');
@@ -328,23 +339,6 @@ function orchestra_ai_manage_action(string $do): void
     orchestra_ai_back();
 }
 
-/** Cria a senha de aplicativo e devolve o código de conexão (endereço do site, usuário e senha em um texto só). */
-function orchestra_ai_create_code(WP_User $user)
-{
-    if (! class_exists('WP_Application_Passwords') || ! wp_is_application_passwords_available_for_user($user)) {
-        return new WP_Error('orchestra_unavailable', __('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-site-connector'));
-    }
-    $created = WP_Application_Passwords::create_new_application_password($user->ID, ['name' => ORCHESTRA_AI_PASSWORD_NAME]);
-    if (is_wp_error($created)) {
-        return $created;
-    }
-    // Sem conta identificada; o teto começa em "publicar" (como antes) e quem administra o site pode baixar depois.
-    orchestra_ai_save_link((string) $created[1]['uuid'], ['name' => '', 'email' => '', 'request' => '', 'user_id' => (int) $user->ID, 'ceiling' => 'publish', 'created' => time(), 'via' => 'code']);
-    $payload = wp_json_encode(['u' => home_url(), 'n' => $user->user_login, 'p' => $created[0]]);
-
-    return 'orq1.'.rtrim(strtr(base64_encode($payload), '+/', '-_'), '='); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- formato do código de conexão (base64url), lido pelo Orchestra AI
-}
-
 function orchestra_ai_date($timestamp): string
 {
     return $timestamp ? wp_date(get_option('date_format').' '.get_option('time_format'), (int) $timestamp) : __('never', 'orchestra-ai-site-connector');
@@ -356,28 +350,16 @@ function orchestra_ai_admin_page(): void
         wp_die(esc_html__('You are not allowed to open this page.', 'orchestra-ai-site-connector'), 403);
     }
     $user = wp_get_current_user();
-    $code = null;
-    $error = null;
     $flash = get_transient('orchestra_ai_notice_'.get_current_user_id());
     if ($flash) {
         delete_transient('orchestra_ai_notice_'.get_current_user_id());
-    }
-
-    if (orchestra_ai_is_post() && isset($_POST['orchestra_ai_do']) && sanitize_key(wp_unslash($_POST['orchestra_ai_do'])) === 'generate') { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce conferido na linha seguinte
-        check_admin_referer('orchestra_ai_action');
-        $result = orchestra_ai_create_code($user);
-        if (is_wp_error($result)) {
-            $error = $result->get_error_message();
-        } else {
-            $code = $result;
-        }
     }
 
     $requestId = orchestra_ai_request_id();
     $request = $requestId ? orchestra_ai_fetch_request($requestId) : null;
     $admin = current_user_can('manage_options');
     $connections = $admin ? orchestra_ai_all_connections() : orchestra_ai_connections((int) $user->ID);
-    $available = class_exists('WP_Application_Passwords') && wp_is_application_passwords_available_for_user($user);
+    $available = orchestra_ai_can_create_password($user);
     $builders = function_exists('orchestra_ai_builders') ? orchestra_ai_builders() : [];
     $connectUrl = ORCHESTRA_AI_APP.'/fontes/wordpress';
     ?>
@@ -392,7 +374,6 @@ function orchestra_ai_admin_page(): void
             <span class="orq-pill <?php echo $connections ? 'is-on' : ''; ?>"><?php echo $connections ? esc_html__('Connected', 'orchestra-ai-site-connector') : esc_html__('Not connected yet', 'orchestra-ai-site-connector'); ?></span>
         </header>
 
-        <?php if ($error) { ?><div class="orq-notice is-bad" role="alert"><?php echo esc_html($error); ?></div><?php } ?>
         <?php if (is_array($flash) && isset($flash['text'])) { ?><div class="orq-notice <?php echo ($flash['type'] ?? '') === 'ok' ? 'is-ok' : 'is-bad'; ?>" role="<?php echo ($flash['type'] ?? '') === 'ok' ? 'status' : 'alert'; ?>"><?php echo esc_html((string) $flash['text']); ?></div><?php } ?>
 
         <?php if ($requestId) {
@@ -400,19 +381,6 @@ function orchestra_ai_admin_page(): void
 
             return;
         } ?>
-
-        <?php if ($code) { ?>
-            <section class="orq-card orq-code" aria-labelledby="orq-code-title">
-                <h2 id="orq-code-title"><?php esc_html_e('Your connection code', 'orchestra-ai-site-connector'); ?></h2>
-                <p><?php esc_html_e('Copy it now. For security it is shown only this once and the plugin does not keep a copy.', 'orchestra-ai-site-connector'); ?></p>
-                <textarea id="orq-code" readonly rows="3" spellcheck="false" autocomplete="off"><?php echo esc_textarea($code); ?></textarea>
-                <div class="orq-actions">
-                    <button type="button" class="orq-btn is-primary" id="orq-copy"><?php esc_html_e('Copy code', 'orchestra-ai-site-connector'); ?></button>
-                    <a class="orq-btn" href="<?php echo esc_url($connectUrl); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Orchestra AI', 'orchestra-ai-site-connector'); ?></a>
-                </div>
-                <p class="orq-small"><?php esc_html_e('In Orchestra AI, paste it in the "Connection code" field and choose what the AI can do. Do not email this code or paste it into a chat with the AI.', 'orchestra-ai-site-connector'); ?></p>
-            </section>
-        <?php } ?>
 
         <div class="orq-grid">
             <section class="orq-card" aria-labelledby="orq-connect-title">
@@ -424,20 +392,6 @@ function orchestra_ai_admin_page(): void
                 </ol>
                 <a class="orq-btn is-primary" href="<?php echo esc_url($connectUrl); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Orchestra AI', 'orchestra-ai-site-connector'); ?></a>
                 <p class="orq-small"><?php esc_html_e('We recommend one WordPress user per person, so the site shows who did what.', 'orchestra-ai-site-connector'); ?></p>
-
-                <details class="orq-more" <?php echo $code || $error ? 'open' : ''; ?>>
-                    <summary><?php esc_html_e('Another way to connect', 'orchestra-ai-site-connector'); ?></summary>
-                    <p><?php esc_html_e('Generate a connection code and paste it in Orchestra AI. The code does not say which Orchestra AI account uses it, so prefer the authorization above.', 'orchestra-ai-site-connector'); ?></p>
-                    <?php if ($available) { ?>
-                        <form method="post">
-                            <?php wp_nonce_field('orchestra_ai_action'); ?>
-                            <input type="hidden" name="orchestra_ai_do" value="generate" />
-                            <button type="submit" class="orq-btn"><?php esc_html_e('Generate connection code', 'orchestra-ai-site-connector'); ?></button>
-                        </form>
-                    <?php } else { ?>
-                        <div class="orq-notice is-bad"><?php esc_html_e('Application passwords are turned off on this site or for your user. They require HTTPS and may have been disabled by a security plugin.', 'orchestra-ai-site-connector'); ?></div>
-                    <?php } ?>
-                </details>
             </section>
 
             <section class="orq-card" aria-labelledby="orq-sees-title">
@@ -536,7 +490,7 @@ function orchestra_ai_admin_page(): void
     <?php
 }
 
-/** Tela de consentimento: quem pede, como qual usuário, o nível pedido e o teto que a pessoa escolhe. */
+/** Consent screen: who is asking, as which user, the requested level and the limit the user chooses. */
 function orchestra_ai_consent_screen(string $id, $request, WP_User $user, bool $available): void
 {
     $action = admin_url('admin.php?page=orchestra-ai&orchestra_request='.rawurlencode($id));
