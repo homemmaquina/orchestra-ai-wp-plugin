@@ -3,7 +3,7 @@
  * Plugin Name:       Orchestra AI Site Connector
  * Plugin URI:        https://askorchestra.com
  * Description:       Connects your site to Orchestra AI. You approve each account in the dashboard, set a limit for what the AI may do and revoke access at any time.
- * Version:           0.5.0
+ * Version:           0.5.1
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Homem Máquina
@@ -21,15 +21,14 @@
 
 defined('ABSPATH') || exit;
 
-define('ORCHESTRA_AI_VERSION', '0.5.0');
+define('ORCHESTRA_AI_VERSION', '0.5.1');
 define('ORCHESTRA_AI_FILE', __FILE__);
-// Endereço do Orchestra AI: pedidos de autorização (leitura, conclusão, recusa) e a volta do navegador.
-// Pode ser trocado no wp-config.php (ex.: ambiente de testes do Orchestra); o padrão é a produção.
+// Orchestra AI address. Can be overridden in wp-config.php (for example, for a test environment).
 if (! defined('ORCHESTRA_AI_APP')) {
     define('ORCHESTRA_AI_APP', 'https://askorchestra.com');
 }
 
-// Traduções: no WordPress.org o próprio WordPress carrega as do slug orchestra-ai (translate.wordpress.org).
+// Translations are loaded by WordPress from translate.wordpress.org.
 
 require_once __DIR__.'/includes/links.php';
 if (is_admin()) {
@@ -38,8 +37,7 @@ if (is_admin()) {
 require_once __DIR__.'/includes/elementor.php';
 
 /**
- * Rota pública do plugin: só diz que ele está ativo, a versão e os endereços do próprio site. Sem senha e sem dado
- * de usuário. O Orchestra AI usa para conferir o plugin antes de mandar a pessoa para a tela de autorização.
+ * Public route: reports that the plugin is active, its version and the site addresses. No user data.
  */
 add_action('rest_api_init', function () {
     register_rest_route('orchestra-ai/v1', '/ping', [
@@ -52,10 +50,8 @@ add_action('rest_api_init', function () {
 });
 
 /**
- * Todas as rotas ficam em /wp-json/orchestra/v1, exigem usuário autenticado (senha de aplicativo)
- * e conferem a permissão do WordPress para cada dado. As rotas só leem, com uma exceção: a de páginas do Elementor também grava,
- * pelo próprio Elementor e só no que o usuário pode editar. Fora isso, o plugin cria apenas, a pedido da pessoa
- * na tela do painel, a senha de aplicativo usada na conexão.
+ * Routes under /wp-json/orchestra/v1 require an authenticated user and check the WordPress capability
+ * for each item. They only read, except the Elementor route, which also saves through Elementor itself.
  */
 add_action('rest_api_init', function () {
     $route = function (string $path, callable $callback, callable $permission, array $args = []) {
@@ -74,14 +70,14 @@ add_action('rest_api_init', function () {
     $route('/search', 'orchestra_ai_search', $can('edit_others_posts'), ['term' => ['required' => true, 'sanitize_callback' => 'sanitize_text_field']]);
     $route('/options', 'orchestra_ai_options', $can('manage_options'));
 
-    // Elementor: a leitura segue a mesma regra das outras rotas; a gravação exige poder editar o item e passa pelo próprio Elementor.
+    // Elementor: same rule for reading; saving requires permission to edit the item.
     $route('/elementor/(?P<id>\d+)', 'orchestra_ai_elementor_read', $canEditPost, $id);
     register_rest_route('orchestra/v1', '/elementor/(?P<id>\d+)', [
         'methods' => 'POST', 'callback' => 'orchestra_ai_elementor_write', 'permission_callback' => $canEditPost, 'args' => $id,
     ]);
 });
 
-/** Versões, tema, construtor de páginas e sinais básicos de saúde do site. */
+/** Versions, theme, page builder and basic site health. */
 function orchestra_ai_info(): array
 {
     global $wp_version;
@@ -117,7 +113,7 @@ function orchestra_ai_info(): array
     ];
 }
 
-/** Construtores de páginas e plugins que mudam a forma de editar. */
+/** Page builders detected on the site. */
 function orchestra_ai_builders(): array
 {
     return array_keys(array_filter([
@@ -134,7 +130,7 @@ function orchestra_ai_builders(): array
     ]));
 }
 
-/** O que o tema define: cores, tamanhos de fonte, espaçamentos, larguras, modelos de página e padrões de bloco. */
+/** What the theme defines: colors, font sizes, spacing, widths, templates and block patterns. */
 function orchestra_ai_design(): array
 {
     $settings = function_exists('wp_get_global_settings') ? wp_get_global_settings() : [];
@@ -183,7 +179,7 @@ function orchestra_ai_design(): array
     ];
 }
 
-/** A página como o visitante recebe: HTML do conteúdo, títulos em ordem e imagens sem texto alternativo. */
+/** The page as visitors get it: content HTML, headings in order and images without alternative text. */
 function orchestra_ai_rendered(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
@@ -195,7 +191,7 @@ function orchestra_ai_rendered(WP_REST_Request $request)
         $html = (string) \Elementor\Plugin::instance()->frontend->get_builder_content_for_display($post->ID);
     }
     if ($html === '') {
-        // Mostra a página como o visitante recebe: o conteúdo passa pelos filtros do próprio WordPress.
+        // The content goes through the regular WordPress filters.
         // phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
         setup_postdata($GLOBALS['post'] = $post);
         $html = (string) apply_filters('the_content', $post->post_content);
@@ -224,7 +220,7 @@ function orchestra_ai_rendered(WP_REST_Request $request)
     ];
 }
 
-/** Como a página é montada: qual construtor e a árvore de seções, sem o texto inteiro. */
+/** How the page is built: which builder and the tree of sections, without the full text. */
 function orchestra_ai_structure(WP_REST_Request $request)
 {
     $post = get_post((int) $request['id']);
@@ -290,17 +286,17 @@ function orchestra_ai_structure(WP_REST_Request $request)
     ];
 }
 
-/** Onde um texto aparece no site (simulação de busca e troca: só conta, não altera). */
+/** Where a text appears on the site. It only counts; it changes nothing. */
 function orchestra_ai_search(WP_REST_Request $request): array
 {
     $term = (string) $request['term'];
     if (strlen($term) < 3) {
         return ['term' => $term, 'total' => 0, 'items' => [], 'note' => __('Send at least 3 characters.', 'orchestra-ai-site-connector')];
     }
-    // Busca do próprio WordPress (título, resumo e conteúdo), sem SQL direto.
+    // WordPress's own search (title, excerpt and content), no direct SQL.
     $rows = get_posts([
         's' => $term,
-        'sentence' => true, // o texto inteiro, como estava escrito, e não palavra por palavra
+        'sentence' => true, // the whole phrase, not word by word
         'post_type' => array_values(get_post_types(['public' => true])),
         'post_status' => ['publish', 'draft', 'pending', 'private'],
         'posts_per_page' => 100,
@@ -318,7 +314,7 @@ function orchestra_ai_search(WP_REST_Request $request): array
     return ['term' => $term, 'total' => count($items), 'items' => $items, 'dry_run' => true];
 }
 
-/** Configurações gerais de uma lista fechada. Nada de chaves, senhas ou dados de terceiros. */
+/** General settings from a fixed list. No keys, passwords or third-party data. */
 function orchestra_ai_options(): array
 {
     $names = ['blogname', 'blogdescription', 'siteurl', 'home', 'WPLANG', 'timezone_string', 'gmt_offset', 'date_format', 'permalink_structure',

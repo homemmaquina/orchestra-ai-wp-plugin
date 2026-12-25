@@ -4,7 +4,7 @@ Tags: ai, assistant, application passwords, elementor, rest api
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,8 +30,6 @@ The plugin routes only read, with one exception: on Elementor pages they can als
 
 Each connection is a standard WordPress application password created for the user who approves it. The password goes straight from your server to Orchestra AI in the body of an HTTPS request. It is never placed in a URL, never shown in the browser and never stored by the plugin.
 
-An older way to connect is still available under "Another way to connect": a one-time connection code you paste into Orchestra AI.
-
 == External services ==
 
 This plugin connects to **Orchestra AI** (https://askorchestra.com), the service that links your site to your AI assistant. It is operated by Homem Máquina. The plugin only talks to it when you connect a site:
@@ -41,7 +39,7 @@ This plugin connects to **Orchestra AI** (https://askorchestra.com), the service
 * **Approval (your site to Orchestra AI).** Only when you click Approve, the plugin sends `POST https://askorchestra.com/api/wordpress/pedidos/{id}/concluir` with your site address, your WordPress username, the new application password, its identifier, the limit you chose and the plugin version, in the request body.
 * **Decline (your site to Orchestra AI).** Only when you click Decline, the plugin sends `POST https://askorchestra.com/api/wordpress/pedidos/{id}/recusar` with your site address.
 
-After approving or declining, your browser is sent back to askorchestra.com. Nothing is sent while you only browse the dashboard, and nothing is sent when you use the connection code.
+After approving or declining, your browser is sent back to askorchestra.com. Nothing is sent while you only browse the dashboard.
 
 Terms of use: https://askorchestra.com/termos
 Privacy policy: https://askorchestra.com/privacidade
@@ -67,6 +65,12 @@ Open the Orchestra AI menu in your dashboard and click Revoke next to the connec
 No. WordPress stores only a hash of the application password, as it does for any application password. The plugin keeps the connection details (Orchestra AI account name and email, WordPress user, limit and date) in one site option per connection.
 
 == Changelog ==
+
+= 0.5.1 =
+* Security: creating a connection now also checks the WordPress `create_app_password` capability for the current user, so a site policy that denies application passwords is respected.
+* Removed: the connection code. Every new connection goes through the authorization screen, which names the Orchestra AI account. Connections created earlier with a code keep working and can be revoked in the list.
+* Security: content saved through a connection always passes the WordPress HTML filter, at every limit. A connection cannot add scripts to the site.
+* Changed: the main plugin file is now `orchestra-ai-site-connector.php`.
 
 = 0.5.0 =
 * Changed: the plugin is now named Orchestra AI Site Connector.
